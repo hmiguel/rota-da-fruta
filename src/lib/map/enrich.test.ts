@@ -29,3 +29,11 @@ test('enrich drops trees whose species id is unknown', () => {
 	const bad = { ...fc, features: [...fc.features, tree('c', 'dragonfruit')] };
 	expect(enrich(bad, new Date('2026-11-15T12:00Z')).features).toHaveLength(2);
 });
+
+test('enrich uses the northern calendar for trees in Porto', () => {
+	const porto = { ...tree('p', 'loquat'), geometry: { type: 'Point' as const, coordinates: [-8.61, 41.15] } };
+	const both = { ...fc, features: [tree('l', 'loquat'), porto] };
+	const [lisbon, north] = enrich(both, new Date('2026-04-15T12:00Z')).features.map((f) => f.properties.status);
+	expect(lisbon).toBe('in_season');
+	expect(north).toBe('soon');
+});

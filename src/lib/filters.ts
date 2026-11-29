@@ -5,7 +5,7 @@ import type { EnrichedProps } from './map/enrich.ts';
 import { seasonStatus } from './season.ts';
 import { EDIBLE, fruitSlug, slugify, speciesBySlug } from './site.ts';
 import { speciesById } from './species.ts';
-import type { Species, Status } from './types.ts';
+import type { Region, Species, Status } from './types.ts';
 
 /** What the map shows: chosen fruits (none means all) and whether to hide fruit out of season. */
 export interface Filters {
@@ -120,7 +120,7 @@ const fold = (s: string) => slugify(s).replace(/-/g, ' ');
 const STATUS_ORDER: Record<Status, number> = { ripe: 0, in_season: 0, picked: 1, soon: 1, out: 2 };
 
 /** Fruits matching `query` in either language or by Latin name; best matches, then in season, first. */
-export function searchFruits(query: string, now: Date): Species[] {
+export function searchFruits(query: string, now: Date, region: Region = 'south'): Species[] {
 	const q = fold(query);
 	const scored: { sp: Species; score: number }[] = [];
 	for (const sp of EDIBLE) {
@@ -132,7 +132,7 @@ export function searchFruits(query: string, now: Date): Species[] {
 			else if (names.some((n) => n.includes(q))) score = 2;
 			else continue;
 		}
-		scored.push({ sp, score: score * 10 + STATUS_ORDER[seasonStatus(sp, now)] });
+		scored.push({ sp, score: score * 10 + STATUS_ORDER[seasonStatus(sp, now, null, region)] });
 	}
 	return scored
 		.sort((a, b) => a.score - b.score || speciesName(a.sp).localeCompare(speciesName(b.sp)))

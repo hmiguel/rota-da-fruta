@@ -1,5 +1,13 @@
 export type Tier = 'eat' | 'prep' | 'excluded';
 
+/** Climate regions for the ripening calendar. `south` (Lisbon) is the default. */
+export type Region = 'south' | 'north';
+
+export interface Season {
+	ripe: number[];
+	peak: number[];
+}
+
 export interface Species {
 	id: string;
 	match: string[];
@@ -8,6 +16,8 @@ export interface Species {
 	name_en: string;
 	ripe: number[];
 	peak: number[];
+	/** Months for a region where they differ a lot from the default (Lisbon) ones. */
+	regions?: Partial<Record<Region, Season>>;
 	color: string;
 	note_pt: string;
 	note_en: string;

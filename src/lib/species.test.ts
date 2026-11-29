@@ -49,6 +49,11 @@ test('species data is valid', () => {
 		expect(s.ripe.length).toBeGreaterThan(0);
 		expect(s.ripe.every((m) => m >= 1 && m <= 12)).toBe(true);
 		expect(s.peak.every((m) => s.ripe.includes(m))).toBe(true);
+		for (const r of Object.values(s.regions ?? {})) {
+			expect(r.ripe.length, s.id).toBeGreaterThan(0);
+			expect(r.ripe.every((m) => m >= 1 && m <= 12), s.id).toBe(true);
+			expect(r.peak.every((m) => r.ripe.includes(m)), s.id).toBe(true);
+		}
 	}
 	expect(new Set(SPECIES.map((s) => s.id)).size).toBe(SPECIES.length);
 });
