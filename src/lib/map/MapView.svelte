@@ -52,6 +52,8 @@
 
 	let geolocate: GeolocateControl | undefined;
 	let following = false;
+	/** The user took the map somewhere (search, cluster, list, drag): don't centre on them by ourselves after that. */
+	let moved = false;
 
 	/**
 	 * Stop following the user's location before the map goes somewhere else. MapLibre's own
@@ -59,6 +61,7 @@
 	 * next position update pulls the map back to the user. The locate button turns it on again.
 	 */
 	function stopFollowing() {
+		moved = true;
 		if (following) geolocate?.trigger();
 	}
 
@@ -198,7 +201,8 @@
 					.then((p) => {
 						if (p.state !== 'granted') return;
 						navigator.geolocation.getCurrentPosition((pos) => {
-							if (inServiceArea([pos.coords.longitude, pos.coords.latitude])) geolocate?.trigger();
+							// The first fix can take seconds; by then the user may have gone elsewhere.
+							if (!moved && inServiceArea([pos.coords.longitude, pos.coords.latitude])) geolocate?.trigger();
 						});
 					})
 					.catch(() => {});

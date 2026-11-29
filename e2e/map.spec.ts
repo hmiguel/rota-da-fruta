@@ -5,6 +5,10 @@ test.beforeEach(async ({ page, context }) => {
 	await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
 });
 
+/** Latitude of the map centre, or 0 while the map is still loading. */
+const mapLat = (page: Page) =>
+	page.evaluate(() => (window as unknown as { __mapCenter?: () => [number, number] }).__mapCenter?.()[1] ?? 0);
+
 const openFirstTree = (page: Page) =>
 	page.evaluate(() => (window as unknown as { __openFirstTree?: () => void }).__openFirstTree?.());
 
@@ -346,14 +350,30 @@ test('a place picked in the search stops the map following the user back home', 
 	await context.grantPermissions(['geolocation']);
 	await context.setGeolocation({ latitude: 38.72, longitude: -9.14 });
 	await page.goto('/?e2e');
-	await expect(page.locator('.maplibregl-ctrl-geolocate-active')).toHaveCount(1);
+	await expect(page.locator('.maplibregl-ctrl-geolocate-active')).toHaveCount(1, { timeout: 15_000 });
 	await page.getByTestId('search').fill('porto');
 	await page.getByTestId('place-result').first().click();
-	const lat = () => page.evaluate(() => (window as unknown as { __mapCenter: () => [number, number] }).__mapCenter()[1]);
-	await expect.poll(lat).toBeGreaterThan(41);
+	await expect.poll(() => mapLat(page), { timeout: 15_000 }).toBeGreaterThan(41);
 	await expect(page.locator('.maplibregl-ctrl-geolocate-active')).toHaveCount(0);
 	// The phone reports a new position, as it does when tapping a cluster: the map must stay in Porto.
 	await context.setGeolocation({ latitude: 38.7201, longitude: -9.1401 });
 	await page.waitForTimeout(1500);
-	expect(await lat()).toBeGreaterThan(41);
+	expect(await mapLat(page)).toBeGreaterThan(41);
+});
+
+test('a slow first location does not pull the map back after the user went elsewhere', async ({ page, context }) => {
+	await context.grantPermissions(['geolocation']);
+	await context.setGeolocation({ latitude: 38.72, longitude: -9.14 });
+	// Phones can take seconds for the first fix: delay it past the user's first moves.
+	await page.addInitScript(() => {
+		const geo = navigator.geolocation;
+		const get = geo.getCurrentPosition.bind(geo);
+		geo.getCurrentPosition = (ok, err, opts) => void setTimeout(() => get(ok, err, opts), 2500);
+	});
+	await page.goto('/?e2e');
+	await page.getByTestId('search').fill('porto');
+	await page.getByTestId('place-result').first().click();
+	await expect.poll(() => mapLat(page), { timeout: 15_000 }).toBeGreaterThan(41);
+	await page.waitForTimeout(5000);
+	expect(await mapLat(page)).toBeGreaterThan(41);
 });
