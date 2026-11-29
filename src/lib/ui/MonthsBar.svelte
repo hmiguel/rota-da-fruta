@@ -1,22 +1,29 @@
 <script lang="ts">
 	import { monthShort } from '../i18n/index.svelte.ts';
-	import type { Species } from '../types.ts';
+	import { seasonFor } from '../season.ts';
+	import type { Region, Species } from '../types.ts';
 
-	let { species, month, labels = false }: { species: Species; month: number; labels?: boolean } = $props();
+	let {
+		species,
+		month,
+		labels = false,
+		region = 'south'
+	}: { species: Species; month: number; labels?: boolean; region?: Region } = $props();
+	const season = $derived(seasonFor(species, region));
 	const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-	const ripe = (m: number) => species.ripe.includes(m);
+	const ripe = (m: number) => season.ripe.includes(m);
 	const prev = (m: number) => ((m + 10) % 12) + 1;
 	const next = (m: number) => (m % 12) + 1;
 </script>
 
 <!-- A watercolour brush stroke under the harvest months; the current month is circled in ink. -->
-<div class="bar" class:labels role="img" aria-label={species.ripe.map(monthShort).join(', ')}>
+<div class="bar" class:labels role="img" aria-label={season.ripe.map(monthShort).join(', ')}>
 	{#each MONTHS as m (m)}
 		<span class="cell">
 			<span
 				class="stroke"
 				class:on={ripe(m)}
-				class:peak={species.peak.includes(m)}
+				class:peak={season.peak.includes(m)}
 				class:start={ripe(m) && !ripe(prev(m))}
 				class:end={ripe(m) && !ripe(next(m))}
 				style:--c={species.color}

@@ -317,3 +317,27 @@ test("add to home screen: uses the browser's own install prompt when there is on
 	// Once installed, the entry goes away.
 	await expect(page.getByTestId('install-open')).toHaveCount(0);
 });
+
+test('seasons by region: fig page and calendar show the north where it differs', async ({ page }) => {
+	await page.goto('/fruta/figo');
+	await expect(page.getByText('No norte, como no Porto, a época é de julho a outubro.')).toBeVisible();
+	await page.goto('/fruta/azeitona');
+	await expect(page.getByText(/No norte, como no Porto/)).toHaveCount(0);
+	await page.goto('/fruta');
+	await expect(page.getByTestId('calendar-north').first()).toBeVisible();
+});
+
+test('search finds places and takes the map there', async ({ page }) => {
+	await page.goto('/');
+	const count = page.getByTestId('visible-count');
+	await expect(count).toHaveText(/\d/);
+	const before = await count.textContent();
+	await page.getByTestId('search').fill('porto');
+	const place = page.getByTestId('place-result').first();
+	await expect(place).toContainText('Cidade');
+	await place.click();
+	await expect(page.getByTestId('search-results')).toHaveCount(0);
+	await expect(count).not.toHaveText(before!);
+	await page.getByTestId('search').fill('arroios');
+	await expect(page.getByTestId('place-result').first()).toContainText('Freguesia · Lisboa');
+});

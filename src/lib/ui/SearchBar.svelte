@@ -5,13 +5,28 @@
 	import { speciesName, t, tn } from '../i18n/index.svelte.ts';
 	import { isPickable, seasonStatus } from '../season.ts';
 	import { app, chooseFruit, topLayer } from '../state.svelte.ts';
+	import type { Region } from '../types.ts';
+	import { CITY_NAME, searchPlaces, type Place } from '../places.ts';
+	import Icon from './kit/Icon.svelte';
 
-	let { now, totals }: { now: Date; totals: Map<string, number> } = $props();
+	let {
+		now,
+		totals,
+		places = [],
+		region = 'south'
+	}: { now: Date; totals: Map<string, number>; places?: Place[]; region?: Region } = $props();
 
 	let query = $state('');
 	let input: HTMLInputElement;
 	let list: HTMLUListElement | undefined = $state();
-	const results = $derived(app.searchOpen ? searchFruits(query, now) : []);
+	const results = $derived(app.searchOpen ? searchFruits(query, now, region) : []);
+	const placeResults = $derived(app.searchOpen ? searchPlaces(places, query) : []);
+
+	function goTo(place: Place) {
+		app.view = place.bbox;
+		close();
+		input.blur();
+	}
 
 	// "More" opens the search from elsewhere: put the cursor in the box.
 	$effect(() => {
@@ -80,7 +95,11 @@
 		onclick={open}
 		oninput={open}
 		onkeydown={arrows}
-		onkeyup={(e) => e.key === 'Enter' && results[0] && pick(results[0].id, isPickable(seasonStatus(results[0], now)))}
+		onkeyup={(e) => {
+			if (e.key !== 'Enter') return;
+			if (results[0]) pick(results[0].id, isPickable(seasonStatus(results[0], now, null, region)));
+			else if (placeResults[0]) goTo(placeResults[0]);
+		}}
 	/>
 	{#if app.searchOpen}
 		<IconButton icon="close" label={t('search.close')} data-testid="search-close" onclick={close} />
@@ -90,12 +109,12 @@
 {#if app.searchOpen}
 	<div class="results" id="fruit-results" data-testid="search-results">
 		<p class="sr-only" role="status">
-			{results.length ? tn('search.results', results.length) : t('search.none')}
+			{results.length + placeResults.length ? tn('search.results', results.length + placeResults.length) : t('search.none')}
 		</p>
-		{#if results.length}
+		{#if results.length + placeResults.length}
 			<ul bind:this={list} aria-label={t('search.label')}>
 				{#each results as sp (sp.id)}
-					{@const status = seasonStatus(sp, now)}
+					{@const status = seasonStatus(sp, now, null, region)}
 					{@const pickable = isPickable(status)}
 					<li>
 						<button
@@ -112,6 +131,20 @@
 								<span class="meta">{t(`status.${status}`)} · {tn('panel.trees', totals.get(sp.id) ?? 0)}</span>
 							</span>
 							<span class="tick" aria-hidden="true">{app.filters.species.includes(sp.id) ? '✓' : ''}</span>
+						</button>
+					</li>
+				{/each}
+				{#each placeResults as place (`${place.kind}|${place.city}|${place.name}`)}
+					<li>
+						<button class="row" data-testid="place-result" onclick={() => goTo(place)} onkeydown={arrows}>
+							<span class="pin" aria-hidden="true"><Icon name="pin" size={26} /></span>
+							<span class="name">
+								<span class="fruit">{place.name}</span>
+								<span class="meta">
+									{t(`place.${place.kind}`)}{place.kind === 'city' ? '' : ` · ${CITY_NAME[place.city]}`} · {tn('panel.trees', place.count)}
+								</span>
+							</span>
+							<span class="tick" aria-hidden="true"></span>
 						</button>
 					</li>
 				{/each}
@@ -185,6 +218,11 @@
 	.row:active,
 	.row[aria-pressed='true'] {
 		background: var(--wash);
+	}
+	.pin {
+		display: grid;
+		place-items: center;
+		color: var(--ink);
 	}
 	.row.out :global(.art) {
 		opacity: 0.5;

@@ -14,3 +14,14 @@ test('the map starts framed on Lisbon, not the whole service area', async () => 
 	const { START_BBOX, LISBON_BBOX } = await import('./geo.ts');
 	expect(START_BBOX).toEqual(LISBON_BBOX);
 });
+
+test('regions follow latitude: Porto, Braga and Aveiro are north, Lisbon and Coimbra south', async () => {
+	const { regionOf, regionOfBBox, LISBON_BBOX, PORTO_BBOX } = await import('./geo.ts');
+	expect(regionOf([-8.61, 41.15])).toBe('north');
+	expect(regionOf([-8.42, 41.55])).toBe('north');
+	expect(regionOf([-8.65, 40.64])).toBe('north');
+	expect(regionOf([-9.14, 38.72])).toBe('south');
+	expect(regionOf([-8.43, 40.2])).toBe('south');
+	expect(regionOfBBox(PORTO_BBOX)).toBe('north');
+	expect(regionOfBBox(LISBON_BBOX)).toBe('south');
+});

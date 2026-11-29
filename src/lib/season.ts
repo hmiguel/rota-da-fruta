@@ -1,4 +1,4 @@
-import type { Report, Species, Status } from './types.ts';
+import type { Region, Report, Season, Species, Status } from './types.ts';
 
 export const REPORT_TTL_DAYS = 14;
 
@@ -12,8 +12,13 @@ export function inMonths(months: number[], m: number): boolean {
 	return months.includes(m);
 }
 
+/** The ripening months for a region, falling back to the default (Lisbon) ones. */
+export function seasonFor(sp: Species, region: Region = 'south'): Season {
+	return sp.regions?.[region] ?? sp;
+}
+
 /** A report fresher than REPORT_TTL_DAYS overrides the ripening calendar. */
-export function seasonStatus(sp: Species, now: Date, latest?: Report | null): Status {
+export function seasonStatus(sp: Species, now: Date, latest?: Report | null, region: Region = 'south'): Status {
 	if (latest) {
 		const age = now.getTime() - new Date(latest.at).getTime();
 		if (age >= 0 && age <= REPORT_TTL_DAYS * 86_400_000) {
@@ -22,8 +27,9 @@ export function seasonStatus(sp: Species, now: Date, latest?: Report | null): St
 		}
 	}
 	const m = lisbonMonth(now);
-	if (inMonths(sp.ripe, m)) return 'in_season';
-	if (inMonths(sp.ripe, (m % 12) + 1)) return 'soon';
+	const { ripe } = seasonFor(sp, region);
+	if (inMonths(ripe, m)) return 'in_season';
+	if (inMonths(ripe, (m % 12) + 1)) return 'soon';
 	return 'out';
 }
 

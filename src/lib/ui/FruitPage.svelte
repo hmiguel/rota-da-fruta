@@ -18,6 +18,7 @@
 	const sp = $derived(speciesById(speciesId)!);
 	const name = $derived(speciesName(sp));
 	const months = $derived(monthsSentence(sp.ripe, i18n.lang));
+	const north = $derived(sp.regions?.north);
 	const mapHref = $derived(homePath(i18n.lang) + filtersToQuery({ species: [sp.id], onlyPickable: false }, i18n.lang));
 	const others = $derived(EDIBLE.filter((s) => s.id !== sp.id));
 
@@ -85,8 +86,13 @@
 		<h2 id="when">{t('fruit.when')}</h2>
 		<MonthsBar species={sp} {month} labels />
 		<p>
-			{t('fruit.when_text', { months })}
-			{#if sp.peak.length < sp.ripe.length}{t('fruit.peak_text', { months: monthsSentence(sp.peak, i18n.lang) })}{/if}
+			{#if north}
+				{t('fruit.when_south', { months })}
+				{t('fruit.when_north', { months: monthsSentence(north.ripe, i18n.lang) })}
+			{:else}
+				{t('fruit.when_text', { months })}
+				{#if sp.peak.length < sp.ripe.length}{t('fruit.peak_text', { months: monthsSentence(sp.peak, i18n.lang) })}{/if}
+			{/if}
 			<span class="estimate">({t('app.estimate').toLowerCase()})</span>
 		</p>
 	</section>

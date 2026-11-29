@@ -218,6 +218,14 @@
 		app.focus = null;
 	});
 
+	// A place picked in the search: frame its trees, not closer than street level.
+	$effect(() => {
+		const v = app.view;
+		if (!map || !loaded || !v) return;
+		map.fitBounds([v[0], v[1], v[2], v[3]], { padding: framePadding(), maxZoom: 17 });
+		app.view = null;
+	});
+
 	$effect(() => {
 		if (!map || !loaded) return;
 		map.setFilter('tree-selected', ['==', ['get', 'id'], app.selectedTreeId ?? '']);

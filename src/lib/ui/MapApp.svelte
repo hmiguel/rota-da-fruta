@@ -2,7 +2,7 @@
 	import type { Feature, FeatureCollection, Point } from 'geojson';
 	import { onMount } from 'svelte';
 	import { filtersFromQuery, matchesFilter, readSaved, summarize, withFilters, writeSaved } from '$lib/filters.ts';
-	import { START_BBOX, type BBox } from '$lib/geo.ts';
+	import { START_BBOX, regionOfBBox, type BBox } from '$lib/geo.ts';
 	import { i18n, t } from '$lib/i18n/index.svelte.ts';
 	import { enrich, type EnrichedFC, type EnrichedProps } from '$lib/map/enrich.ts';
 	import MapView from '$lib/map/MapView.svelte';
@@ -16,6 +16,7 @@
 	import NearbySheet from './NearbySheet.svelte';
 	import TreeSheet from './TreeSheet.svelte';
 	import Welcome from './Welcome.svelte';
+	import { buildPlaces } from '$lib/places.ts';
 	import { isFirstVisit, markWelcomed } from '$lib/welcome.ts';
 
 	let now = $state(new Date());
@@ -29,6 +30,7 @@
 	let here = $state<[number, number] | null>(null);
 	let ready = $state(false);
 
+	const places = $derived(raw ? buildPlaces(raw.features) : []);
 	const summary = $derived(trees ? summarize(trees.features, bounds, app.filters) : { visible: 0, bySpecies: [] });
 	const totals = $derived.by(() => {
 		const m = new Map<string, number>();
@@ -81,7 +83,7 @@
 		<MapView {trees} filters={app.filters} onBounds={(b) => (bounds = b)} onLocate={(p) => (here = p)} />
 	{/if}
 	<div class="top">
-		<SearchBar {now} {totals} />
+		<SearchBar {now} {totals} {places} region={regionOfBBox(bounds)} />
 		{#if trees && !app.searchOpen}
 			<FruitChips counts={summary.bySpecies} />
 		{/if}

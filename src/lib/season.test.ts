@@ -40,3 +40,13 @@ test('isPickable', () => {
 	expect(isPickable('picked')).toBe(false);
 	expect(isPickable('out')).toBe(false);
 });
+
+test('the north has its own months where they differ a lot, otherwise Lisbon ones', async () => {
+	const { seasonFor } = await import('./season.ts');
+	const april = new Date('2026-04-15T12:00Z');
+	expect(seasonStatus(loquat, april)).toBe('in_season');
+	expect(seasonStatus(loquat, april, null, 'north')).toBe('soon');
+	expect(seasonFor(loquat, 'north').ripe).toEqual([5, 6, 7]);
+	expect(seasonFor(olive, 'north')).toBe(olive);
+	expect(seasonStatus(olive, new Date('2026-11-15T12:00Z'), null, 'north')).toBe('in_season');
+});
