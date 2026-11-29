@@ -1,0 +1,48 @@
+name: Weekly tree import
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run import
+      - run: npm test
+      - name: Skip timestamp-only changes
+        run: git diff --quiet static/trees.json && git checkout static/meta.json || true
+      - name: Summarise changes
+        run: |
+          {
+            echo 'Automatic weekly refresh from the councils open data.'
+            echo
+            echo 'Changes in `static/meta.json` (counts per source and species):'
+            echo
+            echo '```diff'
+            git diff --unified=0 static/meta.json | grep -E '^[+-] ' | grep -v generated_at || echo 'No count changes.'
+            echo '```'
+            echo
+            echo 'Check the counts look sensible before merging.'
+          } > pr-body.md
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data/auto-import
+          title: 'chore(data): weekly tree import'
+          commit-message: 'chore(data): weekly tree import'
+          body-path: pr-body.md
+          add-paths: |
+            static/trees.json
+            static/meta.json
+          delete-branch: true
