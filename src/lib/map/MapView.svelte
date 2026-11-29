@@ -2,7 +2,7 @@
 	import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount } from 'svelte';
-	import { LISBON_BBOX, inBBox, type BBox } from '../geo.ts';
+	import { SERVICE_BBOX, inBBox, type BBox } from '../geo.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { app } from '../state.svelte.ts';
 	import { matchesFilter, type Filters } from '../filters.ts';
@@ -26,10 +26,10 @@
 	let map: MapLibreMap | undefined = $state();
 	let loaded = $state(false);
 
-	const [w, s, e, n] = LISBON_BBOX;
+	const [w, s, e, n] = SERVICE_BBOX;
 	const PAD = 0.15;
 
-	/** Keep Lisbon clear of the search bar with its chips and of the bottom panel. */
+	/** Keep the service area clear of the search bar with its chips and of the bottom panel. */
 	function framePadding() {
 		return window.innerWidth >= 768
 			? { top: 130, bottom: 110, left: 20, right: 20 }
@@ -181,7 +181,7 @@
 					.then((p) => {
 						if (p.state !== 'granted') return;
 						navigator.geolocation.getCurrentPosition((pos) => {
-							if (inBBox([pos.coords.longitude, pos.coords.latitude], LISBON_BBOX)) geolocate.trigger();
+							if (inBBox([pos.coords.longitude, pos.coords.latitude], SERVICE_BBOX)) geolocate.trigger();
 						});
 					})
 					.catch(() => {});

@@ -2,7 +2,7 @@
 	import type { Feature, FeatureCollection, Point } from 'geojson';
 	import { onMount } from 'svelte';
 	import { filtersFromQuery, matchesFilter, readSaved, summarize, withFilters, writeSaved } from '$lib/filters.ts';
-	import { LISBON_BBOX, type BBox } from '$lib/geo.ts';
+	import { SERVICE_BBOX, type BBox } from '$lib/geo.ts';
 	import { i18n, t } from '$lib/i18n/index.svelte.ts';
 	import { enrich, type EnrichedFC, type EnrichedProps } from '$lib/map/enrich.ts';
 	import MapView from '$lib/map/MapView.svelte';
@@ -24,7 +24,7 @@
 	let raw = $state.raw<FeatureCollection<Point, TreeProps> | null>(null);
 	const trees: EnrichedFC | null = $derived(raw ? enrich(raw, now) : null);
 	let failed = $state(false);
-	let bounds = $state<BBox>(LISBON_BBOX);
+	let bounds = $state<BBox>(SERVICE_BBOX);
 	let panelHeight = $state(0);
 	let here = $state<[number, number] | null>(null);
 	let ready = $state(false);
