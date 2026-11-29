@@ -87,3 +87,10 @@ test('every edible species names its tree in both languages', () => {
 	for (const s of SPECIES.filter((s) => s.tier !== 'excluded'))
 		for (const n of [...s.tree_pt, ...s.tree_en]) expect(n.length, s.id).toBeGreaterThan(2);
 });
+
+test('hybrid markers x and × are ignored when matching', () => {
+	expect(matchSpecies('Citrus × limon', SPECIES)?.id).toBe('lemon');
+	expect(matchSpecies('Citrus x reticulata', SPECIES)?.id).toBe('mandarin');
+	expect(matchSpecies('Citrus x sinensis', SPECIES)?.id).toBe('orange');
+	expect(matchSpecies('Citrus x aurantium', SPECIES)?.id).toBe('bitter_orange');
+});

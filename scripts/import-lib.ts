@@ -16,7 +16,7 @@ export interface ArcFeature {
 
 export type TreeFeature = Feature<Point, TreeProps>;
 
-function text(v: unknown): string | null {
+export function text(v: unknown): string | null {
 	if (typeof v !== 'string') return null;
 	const t = v.trim();
 	return t === '' || t.toUpperCase() === 'NULL' ? null : t;
@@ -62,8 +62,8 @@ export async function fetchAllCity(fetchFn: typeof fetch, pageSize = 2000): Prom
 	}
 }
 
-export function summarize(features: TreeFeature[]) {
+export function summarize(features: TreeFeature[], by_source: Record<string, number> = {}) {
 	const by_species: Record<string, number> = {};
 	for (const f of features) by_species[f.properties.species] = (by_species[f.properties.species] ?? 0) + 1;
-	return { generated_at: new Date().toISOString(), count: features.length, by_species };
+	return { generated_at: new Date().toISOString(), count: features.length, by_source, by_species };
 }

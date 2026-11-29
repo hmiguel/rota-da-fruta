@@ -2,7 +2,7 @@
 	import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount } from 'svelte';
-	import { LISBON_BBOX, inBBox, type BBox } from '../geo.ts';
+	import { SERVICE_BBOX, START_BBOX, inBBox, type BBox } from '../geo.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { app } from '../state.svelte.ts';
 	import { matchesFilter, type Filters } from '../filters.ts';
@@ -26,10 +26,11 @@
 	let map: MapLibreMap | undefined = $state();
 	let loaded = $state(false);
 
-	const [w, s, e, n] = LISBON_BBOX;
+	const [w, s, e, n] = SERVICE_BBOX;
+	const [sw, ss, se, sn] = START_BBOX;
 	const PAD = 0.15;
 
-	/** Keep Lisbon clear of the search bar with its chips and of the bottom panel. */
+	/** Keep the service area clear of the search bar with its chips and of the bottom panel. */
 	function framePadding() {
 		return window.innerWidth >= 768
 			? { top: 130, bottom: 110, left: 20, right: 20 }
@@ -62,7 +63,7 @@
 			if (destroyed) return;
 			const m = new maplibregl.Map({
 				container,
-				bounds: [w, s, e, n],
+				bounds: [sw, ss, se, sn],
 				fitBoundsOptions: { padding: framePadding() },
 				maxBounds: [w - PAD, s - PAD, e + PAD, n + PAD],
 				attributionControl: false,
@@ -84,7 +85,7 @@
 			m.addControl(
 				new maplibregl.AttributionControl({
 					compact: true,
-					customAttribution: '© Câmara Municipal de Lisboa (CC0) · OpenFreeMap © OpenStreetMap'
+					customAttribution: '© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0) · OpenFreeMap © OpenStreetMap'
 				}),
 				'bottom-left'
 			);
@@ -175,13 +176,13 @@
 				loaded = true;
 				emitBounds();
 
-				// Centre on the user only if they already granted location and are in Lisbon.
+				// Centre on the user only if they already granted location and are in the service area.
 				navigator.permissions
 					?.query({ name: 'geolocation' })
 					.then((p) => {
 						if (p.state !== 'granted') return;
 						navigator.geolocation.getCurrentPosition((pos) => {
-							if (inBBox([pos.coords.longitude, pos.coords.latitude], LISBON_BBOX)) geolocate.trigger();
+							if (inBBox([pos.coords.longitude, pos.coords.latitude], SERVICE_BBOX)) geolocate.trigger();
 						});
 					})
 					.catch(() => {});

@@ -81,3 +81,12 @@ test('treeName picks singular or plural in the current language', async () => {
 	setLang('en');
 	expect(treeName(loquat, 2)).toBe('loquat trees');
 });
+
+test('copy about where trees are covers Cascais too', async () => {
+	const pt = (await import('./pt.json')).default as Record<string, string>;
+	const en = (await import('./en.json')).default as Record<string, string>;
+	for (const k of ['fruit.where', 'about.body', 'welcome.lead', 'map.label']) {
+		expect(pt[k], k).toContain('Cascais');
+		expect(en[k], k).toContain('Cascais');
+	}
+});
