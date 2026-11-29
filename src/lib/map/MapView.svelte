@@ -2,7 +2,7 @@
 	import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount } from 'svelte';
-	import { SERVICE_BBOX, START_BBOX, inBBox, type BBox } from '../geo.ts';
+	import { SERVICE_BBOX, START_BBOX, inServiceArea, type BBox } from '../geo.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { app } from '../state.svelte.ts';
 	import { matchesFilter, type Filters } from '../filters.ts';
@@ -85,7 +85,7 @@
 			m.addControl(
 				new maplibregl.AttributionControl({
 					compact: true,
-					customAttribution: '© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0) · OpenFreeMap © OpenStreetMap'
+					customAttribution: '© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0), Câmara Municipal do Porto · OpenFreeMap © OpenStreetMap'
 				}),
 				'bottom-left'
 			);
@@ -182,7 +182,7 @@
 					.then((p) => {
 						if (p.state !== 'granted') return;
 						navigator.geolocation.getCurrentPosition((pos) => {
-							if (inBBox([pos.coords.longitude, pos.coords.latitude], SERVICE_BBOX)) geolocate.trigger();
+							if (inServiceArea([pos.coords.longitude, pos.coords.latitude])) geolocate.trigger();
 						});
 					})
 					.catch(() => {});

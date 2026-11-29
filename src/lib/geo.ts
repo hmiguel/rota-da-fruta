@@ -4,8 +4,14 @@ export const LISBON_BBOX = [-9.235, 38.69, -9.085, 38.8] as const;
 /** Cascais municipality bounding box. */
 export const CASCAIS_BBOX = [-9.49, 38.67, -9.3, 38.79] as const;
 
-/** Area the map covers: Lisbon and Cascais. */
-export const SERVICE_BBOX = [-9.49, 38.67, -9.085, 38.8] as const;
+/** Porto municipality bounding box. */
+export const PORTO_BBOX = [-8.7, 41.13, -8.54, 41.19] as const;
+
+/** Areas with trees: Lisbon with Cascais, and Porto. */
+export const AREAS = [[-9.49, 38.67, -9.085, 38.8], PORTO_BBOX] as const;
+
+/** Box around every area, used to limit panning. */
+export const SERVICE_BBOX = [-9.49, 38.67, -8.54, 41.19] as const;
 
 /** First view of the map: Lisbon, where most trees are. Users can pan to Cascais. */
 export const START_BBOX = LISBON_BBOX;
@@ -14,4 +20,9 @@ export type BBox = readonly [number, number, number, number];
 
 export function inBBox([lon, lat]: number[], [w, s, e, n]: BBox): boolean {
 	return lon >= w && lon <= e && lat >= s && lat <= n;
+}
+
+/** True when the point is inside one of the areas with trees (not just the box around them). */
+export function inServiceArea(p: number[]): boolean {
+	return AREAS.some((a) => inBBox(p, a));
 }

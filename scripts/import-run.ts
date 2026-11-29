@@ -1,6 +1,7 @@
 import { SPECIES } from '../src/lib/species.ts';
 import { fetchAllCity, summarize, toTreeFeature, type TreeFeature } from './import-lib.ts';
 import { fetchAllCascais, toCascaisFeature } from './sources/cascais.ts';
+import { fetchAllPorto, toPortoFeature } from './sources/porto.ts';
 
 export interface Source {
 	id: string;
@@ -13,7 +14,8 @@ const keep = (t: TreeFeature | null): t is TreeFeature => t !== null;
 
 export const SOURCES: Source[] = [
 	{ id: 'lisbon', min: 500, load: async (f) => (await fetchAllCity(f)).map((x) => toTreeFeature(x, SPECIES)).filter(keep) },
-	{ id: 'cascais', min: 1000, load: async (f) => (await fetchAllCascais(f)).map((x) => toCascaisFeature(x, SPECIES)).filter(keep) }
+	{ id: 'cascais', min: 1000, load: async (f) => (await fetchAllCascais(f)).map((x) => toCascaisFeature(x, SPECIES)).filter(keep) },
+	{ id: 'porto', min: 1000, load: async (f) => (await fetchAllPorto(f)).map((x) => toPortoFeature(x, SPECIES)).filter(keep) }
 ];
 
 export async function runImport(sources: Source[], fetchFn: typeof fetch) {
