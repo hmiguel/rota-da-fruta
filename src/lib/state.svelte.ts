@@ -1,4 +1,5 @@
 import { DEFAULT_FILTERS, toggleSpecies, type Filters } from './filters.ts';
+import type { BBox } from './geo.ts';
 
 export const app = $state({
 	filters: { ...DEFAULT_FILTERS } as Filters,
@@ -9,7 +10,9 @@ export const app = $state({
 	searchOpen: false,
 	nearbyOpen: false,
 	/** Where the map should go next (a tree picked from a list), or null. */
-	focus: null as [number, number] | null
+	focus: null as [number, number] | null,
+	/** An area the map should frame next (a place picked in the search), or null. */
+	view: null as BBox | null
 });
 
 /** The dialog on top takes Escape first. */

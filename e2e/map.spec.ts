@@ -326,3 +326,18 @@ test('seasons by region: fig page and calendar show the north where it differs',
 	await page.goto('/fruta');
 	await expect(page.getByTestId('calendar-north').first()).toBeVisible();
 });
+
+test('search finds places and takes the map there', async ({ page }) => {
+	await page.goto('/');
+	const count = page.getByTestId('visible-count');
+	await expect(count).toHaveText(/\d/);
+	const before = await count.textContent();
+	await page.getByTestId('search').fill('porto');
+	const place = page.getByTestId('place-result').first();
+	await expect(place).toContainText('Cidade');
+	await place.click();
+	await expect(page.getByTestId('search-results')).toHaveCount(0);
+	await expect(count).not.toHaveText(before!);
+	await page.getByTestId('search').fill('arroios');
+	await expect(page.getByTestId('place-result').first()).toContainText('Freguesia · Lisboa');
+});

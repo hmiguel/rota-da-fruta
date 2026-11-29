@@ -16,6 +16,7 @@
 	import NearbySheet from './NearbySheet.svelte';
 	import TreeSheet from './TreeSheet.svelte';
 	import Welcome from './Welcome.svelte';
+	import { buildPlaces } from '$lib/places.ts';
 	import { isFirstVisit, markWelcomed } from '$lib/welcome.ts';
 
 	let now = $state(new Date());
@@ -29,6 +30,7 @@
 	let here = $state<[number, number] | null>(null);
 	let ready = $state(false);
 
+	const places = $derived(raw ? buildPlaces(raw.features) : []);
 	const summary = $derived(trees ? summarize(trees.features, bounds, app.filters) : { visible: 0, bySpecies: [] });
 	const totals = $derived.by(() => {
 		const m = new Map<string, number>();
@@ -81,7 +83,7 @@
 		<MapView {trees} filters={app.filters} onBounds={(b) => (bounds = b)} onLocate={(p) => (here = p)} />
 	{/if}
 	<div class="top">
-		<SearchBar {now} {totals} region={regionOfBBox(bounds)} />
+		<SearchBar {now} {totals} {places} region={regionOfBBox(bounds)} />
 		{#if trees && !app.searchOpen}
 			<FruitChips counts={summary.bySpecies} />
 		{/if}
