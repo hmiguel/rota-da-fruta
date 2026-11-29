@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
+	import type { GeoJSONSource, GeolocateControl, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount } from 'svelte';
 	import { SERVICE_BBOX, START_BBOX, inServiceArea, type BBox } from '../geo.ts';
@@ -50,6 +50,18 @@
 		);
 	}
 
+	let geolocate: GeolocateControl | undefined;
+	let following = false;
+
+	/**
+	 * Stop following the user's location before the map goes somewhere else. MapLibre's own
+	 * release on pan can miss (it skips moves while it thinks the map is zooming), and then the
+	 * next position update pulls the map back to the user. The locate button turns it on again.
+	 */
+	function stopFollowing() {
+		if (following) geolocate?.trigger();
+	}
+
 	function emitBounds() {
 		const b = map!.getBounds();
 		onBounds([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
@@ -91,12 +103,15 @@
 			);
 			// Compact credits start open and cover the map on phones; fold them behind the (i).
 			m.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
-			const geolocate = new maplibregl.GeolocateControl({
+			geolocate = new maplibregl.GeolocateControl({
 				positionOptions: { enableHighAccuracy: true },
 				trackUserLocation: true,
 				fitBoundsOptions: { maxZoom: 16 }
 			});
 			m.addControl(geolocate, 'bottom-right');
+			geolocate.on('trackuserlocationstart', () => (following = true));
+			geolocate.on('trackuserlocationend', () => (following = false));
+			m.on('dragstart', stopFollowing);
 			geolocate.on('geolocate', (pos: GeolocationPosition) => onLocate([pos.coords.longitude, pos.coords.latitude]));
 
 			m.on('load', async () => {
@@ -162,6 +177,7 @@
 					if (!f) return;
 					const src = m.getSource('trees') as GeoJSONSource;
 					const zoom = await src.getClusterExpansionZoom(f.properties.cluster_id);
+					stopFollowing();
 					m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
 				});
 				m.on('click', 'tree', (ev) => {
@@ -182,12 +198,15 @@
 					.then((p) => {
 						if (p.state !== 'granted') return;
 						navigator.geolocation.getCurrentPosition((pos) => {
-							if (inServiceArea([pos.coords.longitude, pos.coords.latitude])) geolocate.trigger();
+							if (inServiceArea([pos.coords.longitude, pos.coords.latitude])) geolocate?.trigger();
 						});
 					})
 					.catch(() => {});
 			});
 			m.getCanvas().setAttribute('aria-label', t('map.label'));
+			if (new URLSearchParams(location.search).has('e2e')) {
+				(window as unknown as { __mapCenter: () => [number, number] }).__mapCenter = () => m.getCenter().toArray();
+			}
 			map = instance = m;
 		});
 		return () => {
@@ -208,6 +227,7 @@
 		const to = app.focus;
 		if (!map || !loaded || !to) return;
 		const wide = window.innerWidth >= 768;
+		stopFollowing();
 		map.easeTo({
 			center: to,
 			zoom: Math.max(map.getZoom(), 17),
@@ -222,6 +242,7 @@
 	$effect(() => {
 		const v = app.view;
 		if (!map || !loaded || !v) return;
+		stopFollowing();
 		map.fitBounds([v[0], v[1], v[2], v[3]], { padding: framePadding(), maxZoom: 17 });
 		app.view = null;
 	});
