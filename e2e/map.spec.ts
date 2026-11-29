@@ -186,6 +186,7 @@ test('menu fills the window; About and Etiquette are separate', async ({ page })
 	await page.getByTestId('about-open').click();
 	await expect(page.getByTestId('about')).toContainText('CC0');
 	await expect(page.getByTestId('about')).toContainText('Cascais');
+	await expect(page.getByTestId('about')).toContainText('Porto');
 	await expect(page.getByTestId('about')).not.toContainText('vareje');
 	await page.getByTestId('panel-back').click();
 	await page.getByTestId('etiquette-open').click();

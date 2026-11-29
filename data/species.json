@@ -32,7 +32,8 @@
  {
   "id": "mandarin",
   "match": [
-   "citrus reticulata"
+   "citrus reticulata",
+   "citrus reticulada"
   ],
   "tier": "eat",
   "name_pt": "Tangerina",
