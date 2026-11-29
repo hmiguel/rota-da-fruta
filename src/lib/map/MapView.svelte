@@ -2,7 +2,7 @@
 	import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount } from 'svelte';
-	import { SERVICE_BBOX, inBBox, type BBox } from '../geo.ts';
+	import { SERVICE_BBOX, START_BBOX, inBBox, type BBox } from '../geo.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { app } from '../state.svelte.ts';
 	import { matchesFilter, type Filters } from '../filters.ts';
@@ -27,6 +27,7 @@
 	let loaded = $state(false);
 
 	const [w, s, e, n] = SERVICE_BBOX;
+	const [sw, ss, se, sn] = START_BBOX;
 	const PAD = 0.15;
 
 	/** Keep the service area clear of the search bar with its chips and of the bottom panel. */
@@ -62,7 +63,7 @@
 			if (destroyed) return;
 			const m = new maplibregl.Map({
 				container,
-				bounds: [w, s, e, n],
+				bounds: [sw, ss, se, sn],
 				fitBoundsOptions: { padding: framePadding() },
 				maxBounds: [w - PAD, s - PAD, e + PAD, n + PAD],
 				attributionControl: false,
@@ -175,7 +176,7 @@
 				loaded = true;
 				emitBounds();
 
-				// Centre on the user only if they already granted location and are in Lisbon.
+				// Centre on the user only if they already granted location and are in the service area.
 				navigator.permissions
 					?.query({ name: 'geolocation' })
 					.then((p) => {

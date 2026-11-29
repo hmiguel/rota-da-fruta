@@ -4,7 +4,13 @@ import type { Species } from './types.ts';
 export const SPECIES = data as Species[];
 
 export function normalizeName(s: string): string {
-	return s.toLowerCase().replace(/['"]/g, '').replace(/\s+/g, ' ').trim();
+	return s
+		.toLowerCase()
+		.replace(/['"]/g, '')
+		.replace(/\s*×\s*/g, ' ')
+		.replace(/\s+x\s+/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
 /** True when `name` starts with `prefix` as whole words (so `olea` doesn't match `olearia`). */

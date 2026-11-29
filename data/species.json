@@ -2,8 +2,7 @@
  {
   "id": "orange",
   "match": [
-   "citrus sinensis",
-   "citrus x sinensis"
+   "citrus sinensis"
   ],
   "tier": "eat",
   "name_pt": "Laranja",
@@ -93,7 +92,6 @@
  {
   "id": "bitter_orange",
   "match": [
-   "citrus x aurantium",
    "citrus aurantium"
   ],
   "tier": "prep",

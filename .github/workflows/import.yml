@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run import
       - run: npm test
+      - run: npm run check
       - name: Skip timestamp-only changes
         run: git diff --quiet static/trees.json && git checkout static/meta.json || true
       - name: Summarise changes
