@@ -341,3 +341,19 @@ test('search finds places and takes the map there', async ({ page }) => {
 	await page.getByTestId('search').fill('arroios');
 	await expect(page.getByTestId('place-result').first()).toContainText('Freguesia · Lisboa');
 });
+
+test('a place picked in the search stops the map following the user back home', async ({ page, context }) => {
+	await context.grantPermissions(['geolocation']);
+	await context.setGeolocation({ latitude: 38.72, longitude: -9.14 });
+	await page.goto('/?e2e');
+	await expect(page.locator('.maplibregl-ctrl-geolocate-active')).toHaveCount(1);
+	await page.getByTestId('search').fill('porto');
+	await page.getByTestId('place-result').first().click();
+	const lat = () => page.evaluate(() => (window as unknown as { __mapCenter: () => [number, number] }).__mapCenter()[1]);
+	await expect.poll(lat).toBeGreaterThan(41);
+	await expect(page.locator('.maplibregl-ctrl-geolocate-active')).toHaveCount(0);
+	// The phone reports a new position, as it does when tapping a cluster: the map must stay in Porto.
+	await context.setGeolocation({ latitude: 38.7201, longitude: -9.1401 });
+	await page.waitForTimeout(1500);
+	expect(await lat()).toBeGreaterThan(41);
+});
