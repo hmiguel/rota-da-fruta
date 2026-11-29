@@ -1,5 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson';
 import { seasonStatus, isPickable } from '../season.ts';
+import { regionOf } from '../geo.ts';
 import { speciesById } from '../species.ts';
 import type { Status, TreeProps } from '../types.ts';
 
@@ -13,7 +14,7 @@ export function enrich(fc: FeatureCollection<Point, TreeProps>, now: Date): Enri
 	for (const f of fc.features) {
 		const sp = speciesById(f.properties.species);
 		if (!sp || sp.tier === 'excluded') continue;
-		const status = seasonStatus(sp, now);
+		const status = seasonStatus(sp, now, null, regionOf(f.geometry.coordinates));
 		const pickable = isPickable(status);
 		features.push({ ...f, properties: { ...f.properties, status, pickable, color: pickable ? sp.color : OUT_COLOR } });
 	}

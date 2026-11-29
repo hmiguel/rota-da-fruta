@@ -31,6 +31,7 @@
 					<span class="name">
 						<span class="fruit">{speciesName(s)}</span>
 						<span class="when">{monthsSentence(s.ripe, i18n.lang)}</span>
+						{#if s.regions?.north}<span class="when" data-testid="calendar-north">{t('calendar.north', { months: monthsSentence(s.regions.north.ripe, i18n.lang) })}</span>{/if}
 					</span>
 					<span class="strip"><MonthsBar species={s} {month} /></span>
 				</a>

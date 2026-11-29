@@ -6,6 +6,7 @@
 	import { speciesById } from '../species.ts';
 	import { onMount } from 'svelte';
 	import { topLayer } from '../state.svelte.ts';
+	import { regionOf } from '../geo.ts';
 	import MonthsBar from './MonthsBar.svelte';
 	import IconButton from './kit/IconButton.svelte';
 
@@ -60,7 +61,7 @@
 	</div>
 
 	<h3>{t('sheet.months')} <span>({t('app.estimate').toLowerCase()})</span></h3>
-	<MonthsBar species={sp} {month} labels />
+	<MonthsBar species={sp} {month} labels region={regionOf(tree.geometry.coordinates)} />
 
 	<p class="note">{speciesNote(sp)}</p>
 	{#if tree.properties.address || tree.properties.parish}

@@ -2,7 +2,7 @@
 	import type { Feature, FeatureCollection, Point } from 'geojson';
 	import { onMount } from 'svelte';
 	import { filtersFromQuery, matchesFilter, readSaved, summarize, withFilters, writeSaved } from '$lib/filters.ts';
-	import { START_BBOX, type BBox } from '$lib/geo.ts';
+	import { START_BBOX, regionOfBBox, type BBox } from '$lib/geo.ts';
 	import { i18n, t } from '$lib/i18n/index.svelte.ts';
 	import { enrich, type EnrichedFC, type EnrichedProps } from '$lib/map/enrich.ts';
 	import MapView from '$lib/map/MapView.svelte';
@@ -81,7 +81,7 @@
 		<MapView {trees} filters={app.filters} onBounds={(b) => (bounds = b)} onLocate={(p) => (here = p)} />
 	{/if}
 	<div class="top">
-		<SearchBar {now} {totals} />
+		<SearchBar {now} {totals} region={regionOfBBox(bounds)} />
 		{#if trees && !app.searchOpen}
 			<FruitChips counts={summary.bySpecies} />
 		{/if}

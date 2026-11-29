@@ -5,13 +5,14 @@
 	import { speciesName, t, tn } from '../i18n/index.svelte.ts';
 	import { isPickable, seasonStatus } from '../season.ts';
 	import { app, chooseFruit, topLayer } from '../state.svelte.ts';
+	import type { Region } from '../types.ts';
 
-	let { now, totals }: { now: Date; totals: Map<string, number> } = $props();
+	let { now, totals, region = 'south' }: { now: Date; totals: Map<string, number>; region?: Region } = $props();
 
 	let query = $state('');
 	let input: HTMLInputElement;
 	let list: HTMLUListElement | undefined = $state();
-	const results = $derived(app.searchOpen ? searchFruits(query, now) : []);
+	const results = $derived(app.searchOpen ? searchFruits(query, now, region) : []);
 
 	// "More" opens the search from elsewhere: put the cursor in the box.
 	$effect(() => {
@@ -80,7 +81,7 @@
 		onclick={open}
 		oninput={open}
 		onkeydown={arrows}
-		onkeyup={(e) => e.key === 'Enter' && results[0] && pick(results[0].id, isPickable(seasonStatus(results[0], now)))}
+		onkeyup={(e) => e.key === 'Enter' && results[0] && pick(results[0].id, isPickable(seasonStatus(results[0], now, null, region)))}
 	/>
 	{#if app.searchOpen}
 		<IconButton icon="close" label={t('search.close')} data-testid="search-close" onclick={close} />
@@ -95,7 +96,7 @@
 		{#if results.length}
 			<ul bind:this={list} aria-label={t('search.label')}>
 				{#each results as sp (sp.id)}
-					{@const status = seasonStatus(sp, now)}
+					{@const status = seasonStatus(sp, now, null, region)}
 					{@const pickable = isPickable(status)}
 					<li>
 						<button
