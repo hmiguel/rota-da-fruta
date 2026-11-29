@@ -2,7 +2,8 @@
  {
   "id": "orange",
   "match": [
-   "citrus sinensis"
+   "citrus sinensis",
+   "citrus x sinensis"
   ],
   "tier": "eat",
   "name_pt": "Laranja",

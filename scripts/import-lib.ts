@@ -16,7 +16,7 @@ export interface ArcFeature {
 
 export type TreeFeature = Feature<Point, TreeProps>;
 
-function text(v: unknown): string | null {
+export function text(v: unknown): string | null {
 	if (typeof v !== 'string') return null;
 	const t = v.trim();
 	return t === '' || t.toUpperCase() === 'NULL' ? null : t;
