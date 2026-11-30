@@ -25,3 +25,14 @@ test('regions follow latitude: Porto, Braga and Aveiro are north, Lisbon and Coi
 	expect(regionOfBBox(PORTO_BBOX)).toBe('north');
 	expect(regionOfBBox(LISBON_BBOX)).toBe('south');
 });
+
+test('panning leaves room around every area so each city can be centred on a phone', async () => {
+	const { AREAS, PAN_BBOX } = await import('./geo.ts');
+	const [w, s, e, n] = PAN_BBOX;
+	for (const [aw, as, ae, an] of AREAS) {
+		expect(aw - w, 'west').toBeGreaterThanOrEqual(0.5);
+		expect(as - s, 'south').toBeGreaterThanOrEqual(0.5);
+		expect(e - ae, 'east').toBeGreaterThanOrEqual(0.5);
+		expect(n - an, 'north').toBeGreaterThanOrEqual(0.5);
+	}
+});

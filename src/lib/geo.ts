@@ -15,6 +15,18 @@ export const AREAS = [[-9.49, 38.67, -9.085, 38.8], PORTO_BBOX] as const;
 /** Box around every area, used to limit panning. */
 export const SERVICE_BBOX = [-9.49, 38.67, -8.54, 41.19] as const;
 
+/**
+ * How far the map can pan: the service area plus about 60 km on every side. With less, a city at
+ * the edge (Porto, top right) can't be centred, and the map pushes back while dragging.
+ */
+const PAN_MARGIN = 0.6;
+export const PAN_BBOX = [
+	SERVICE_BBOX[0] - PAN_MARGIN,
+	SERVICE_BBOX[1] - PAN_MARGIN,
+	SERVICE_BBOX[2] + PAN_MARGIN,
+	SERVICE_BBOX[3] + PAN_MARGIN
+] as const;
+
 /** First view of the map: Lisbon, where most trees are. Users can pan to Cascais. */
 export const START_BBOX = LISBON_BBOX;
 
