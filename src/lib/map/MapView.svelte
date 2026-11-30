@@ -2,7 +2,7 @@
 	import type { GeoJSONSource, GeolocateControl, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount } from 'svelte';
-	import { SERVICE_BBOX, START_BBOX, inServiceArea, type BBox } from '../geo.ts';
+	import { PAN_BBOX, START_BBOX, inServiceArea, type BBox } from '../geo.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { app } from '../state.svelte.ts';
 	import { matchesFilter, type Filters } from '../filters.ts';
@@ -26,9 +26,8 @@
 	let map: MapLibreMap | undefined = $state();
 	let loaded = $state(false);
 
-	const [w, s, e, n] = SERVICE_BBOX;
+	const [w, s, e, n] = PAN_BBOX;
 	const [sw, ss, se, sn] = START_BBOX;
-	const PAD = 0.15;
 
 	/** Keep the service area clear of the search bar with its chips and of the bottom panel. */
 	function framePadding() {
@@ -80,7 +79,7 @@
 				container,
 				bounds: [sw, ss, se, sn],
 				fitBoundsOptions: { padding: framePadding() },
-				maxBounds: [w - PAD, s - PAD, e + PAD, n + PAD],
+				maxBounds: [w, s, e, n],
 				attributionControl: false,
 				locale: { 'GeolocateControl.FindMyLocation': t('locate') }
 			});
