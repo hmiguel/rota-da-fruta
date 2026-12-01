@@ -3,9 +3,9 @@
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import { version } from '../../../package.json';
 	import { filtersToQuery } from '../filters.ts';
 	import { i18n, t, type Lang } from '../i18n/index.svelte.ts';
+	import { calver } from '../version.ts';
 	import { REPO_URL, SITE_NAME, SPONSOR_URL, homePath } from '../site.ts';
 	import { currentInstallHow, install } from '../install.svelte.ts';
 	import { app } from '../state.svelte.ts';
@@ -33,9 +33,8 @@
 		(l === i18n.lang ? page.url.pathname : page.data.alternate) +
 		(page.url.pathname === homePath(i18n.lang) ? filtersToQuery(app.filters, l) : '');
 
-	// "Versão 0.1.0 (55315d5)", linking to that commit so anyone can see exactly what is running.
-	const sha = __COMMIT__.slice(0, 7);
-	const versionNote = $derived(t('menu.version', { v: sha ? `${version} (${sha})` : version }));
+	// "Versão 2026.12.01-1356": when the running code was committed, linking to that commit.
+	const versionNote = $derived(t('menu.version', { v: calver(__COMMIT_TIME__) || __COMMIT__.slice(0, 7) }));
 	const commitHref = __COMMIT__ ? `${REPO_URL}/commit/${__COMMIT__}` : null;
 
 	const how = $derived(currentInstallHow());

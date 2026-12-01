@@ -14,8 +14,19 @@ function commit(): string {
 	}
 }
 
+/** When that commit was made (ISO 8601), for the calendar version. Falls back to the build time. */
+function commitTime(): string {
+	try {
+		return execSync('git log -1 --format=%cI HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+			.toString()
+			.trim();
+	} catch {
+		return new Date().toISOString();
+	}
+}
+
 export default defineConfig({
 	plugins: [sveltekit()],
-	define: { __COMMIT__: JSON.stringify(commit()) },
+	define: { __COMMIT__: JSON.stringify(commit()), __COMMIT_TIME__: JSON.stringify(commitTime()) },
 	test: { include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'] }
 });
