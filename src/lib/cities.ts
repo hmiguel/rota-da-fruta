@@ -41,6 +41,13 @@ export const CITIES = [
 		bbox: [-8.7, 41.13, -8.54, 41.19],
 		council: 'Câmara Municipal do Porto',
 		licence: null
+	},
+	{
+		id: 'coimbra',
+		name: { pt: 'Coimbra', en: 'Coimbra' },
+		bbox: [-8.58, 40.13, -8.36, 40.32],
+		council: 'Câmara Municipal de Coimbra',
+		licence: null
 	}
 ] as const satisfies readonly CityInfo[];
 

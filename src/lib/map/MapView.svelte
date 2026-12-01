@@ -99,7 +99,7 @@
 			m.addControl(
 				new maplibregl.AttributionControl({
 					compact: true,
-					customAttribution: '© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0), Câmara Municipal do Porto · OpenFreeMap © OpenStreetMap'
+					customAttribution: '© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0), Câmara Municipal do Porto, Câmara Municipal de Coimbra · OpenFreeMap © OpenStreetMap'
 				}),
 				'bottom-left'
 			);
