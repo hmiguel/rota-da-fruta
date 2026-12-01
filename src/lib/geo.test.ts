@@ -2,7 +2,11 @@ import { expect, test } from 'vitest';
 import { SERVICE_BBOX, inBBox, inServiceArea } from './geo.ts';
 
 test('service area covers Lisbon, Cascais and Porto, not the land between', () => {
-	for (const p of [[-9.42, 38.7], [-9.14, 38.72], [-8.61, 41.15]]) {
+	for (const p of [
+		[-9.42, 38.7],
+		[-9.14, 38.72],
+		[-8.61, 41.15]
+	]) {
 		expect(inServiceArea(p), String(p)).toBe(true);
 		expect(inBBox(p, SERVICE_BBOX), String(p)).toBe(true);
 	}
@@ -11,12 +15,16 @@ test('service area covers Lisbon, Cascais and Porto, not the land between', () =
 });
 
 test('the map starts framed on Lisbon, not the whole service area', async () => {
-	const { START_BBOX, LISBON_BBOX } = await import('./geo.ts');
-	expect(START_BBOX).toEqual(LISBON_BBOX);
+	const { START_BBOX } = await import('./geo.ts');
+	const { city } = await import('./cities.ts');
+	expect(START_BBOX).toEqual(city('lisbon').bbox);
 });
 
 test('regions follow latitude: Porto, Braga and Aveiro are north, Lisbon and Coimbra south', async () => {
-	const { regionOf, regionOfBBox, LISBON_BBOX, PORTO_BBOX } = await import('./geo.ts');
+	const { regionOf, regionOfBBox } = await import('./geo.ts');
+	const { city } = await import('./cities.ts');
+	const LISBON_BBOX = city('lisbon').bbox;
+	const PORTO_BBOX = city('porto').bbox;
 	expect(regionOf([-8.61, 41.15])).toBe('north');
 	expect(regionOf([-8.42, 41.55])).toBe('north');
 	expect(regionOf([-8.65, 40.64])).toBe('north');
@@ -35,4 +43,19 @@ test('panning leaves room around every area so each city can be centred on a pho
 		expect(e - ae, 'east').toBeGreaterThanOrEqual(0.5);
 		expect(n - an, 'north').toBeGreaterThanOrEqual(0.5);
 	}
+});
+
+test('neighbouring cities join into one area, distant ones stay apart', async () => {
+	const { AREAS, SERVICE_BBOX, joinAreas } = await import('./geo.ts');
+	const { city } = await import('./cities.ts');
+	// Lisbon and Cascais become one area (covering Oeiras between them); Porto is its own.
+	expect(AREAS).toHaveLength(2);
+	expect(AREAS).toContainEqual([-9.49, 38.67, -9.085, 38.8]);
+	expect(AREAS).toContainEqual(city('porto').bbox);
+	expect(SERVICE_BBOX).toEqual([-9.49, 38.67, -8.54, 41.19]);
+	// A new city next to Porto (Gaia, say) would join Porto's area; one far away adds an area.
+	const gaia = [-8.66, 41.05, -8.52, 41.14] as const;
+	const faro = [-7.99, 37.0, -7.88, 37.06] as const;
+	expect(joinAreas([...AREAS, gaia])).toHaveLength(2);
+	expect(joinAreas([...AREAS, faro])).toHaveLength(3);
 });

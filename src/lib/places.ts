@@ -1,9 +1,10 @@
 import type { Feature, Point } from 'geojson';
-import { CASCAIS_BBOX, LISBON_BBOX, PORTO_BBOX, inBBox, type BBox } from './geo.ts';
+import { CITIES, city, type CityId } from './cities.ts';
+import { inBBox, type BBox } from './geo.ts';
 import { slugify } from './site.ts';
 import type { TreeProps } from './types.ts';
 
-export type City = 'lisbon' | 'cascais' | 'porto';
+export type City = CityId;
 export type PlaceKind = 'city' | 'parish' | 'street';
 
 /** A place with fruit trees that the search can take the map to. */
@@ -15,13 +16,16 @@ export interface Place {
 	count: number;
 }
 
-const CITY_BBOX: Record<City, BBox> = { lisbon: LISBON_BBOX, cascais: CASCAIS_BBOX, porto: PORTO_BBOX };
-export const CITY_NAME: Record<City, string> = { lisbon: 'Lisboa', cascais: 'Cascais', porto: 'Porto' };
-const CITY_NAME_EN: Record<City, string> = { lisbon: 'Lisbon', cascais: 'Cascais', porto: 'Oporto' };
+export const CITY_NAME = Object.fromEntries(CITIES.map((c) => [c.id, c.name.pt])) as Record<City, string>;
+
+/** Every name a city answers to in the search: Portuguese, English and aliases. */
+const cityNames = (id: City) => {
+	const c = city(id);
+	return [...new Set([c.name.pt, c.name.en, ...(c.aliases ?? [])])];
+};
 
 export function cityOf(p: number[]): City | null {
-	for (const c of Object.keys(CITY_BBOX) as City[]) if (inBBox(p, CITY_BBOX[c])) return c;
-	return null;
+	return CITIES.find((c) => inBBox(p, c.bbox))?.id ?? null;
 }
 
 /** Every city, parish and street that has at least one tree, with the box around its trees. */
@@ -57,7 +61,7 @@ export function searchPlaces(places: Place[], query: string, limit = 5): Place[]
 	if (q.length < 2) return [];
 	const hits: { p: Place; score: number }[] = [];
 	for (const p of places) {
-		const names = (p.kind === 'city' ? [p.name, CITY_NAME_EN[p.city]] : [p.name]).map(fold);
+		const names = (p.kind === 'city' ? cityNames(p.city) : [p.name]).map(fold);
 		const score = names.some((n) => n.startsWith(q)) ? 0 : names.some((n) => n.includes(` ${q}`)) ? 1 : -1;
 		if (score >= 0) hits.push({ p, score });
 	}

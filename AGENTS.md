@@ -28,11 +28,22 @@ Before calling a change done, `npm test`, `npm run check` and `npm run e2e` must
 - `data/species.json`: curated species list (`eat` or `prep`, harvest months, colours, notes). Excluded species go under `x_excluded`.
 - `scripts/`: data import (`import-city.ts`, `import-lib.ts`) and asset generators (art, icons, OG images).
 - `static/trees.json`, `static/meta.json`: generated data. Do not hand-edit; regenerate with `npm run import`. Compact format is defined in `src/lib/trees-format.ts`.
+- `src/lib/cities.ts`: the city registry (names, municipality box, council, licence). Map areas, pan limits, start view and place search are derived from it.
 - `src/lib/`: app logic (season, filters, nearby, state, i18n). Unit tests live beside the code as `*.test.ts`.
 - `src/lib/ui/kit/`: shared UI pieces (icons, icon button, panel header). Reuse these instead of making new ones.
 - `src/lib/i18n/pt.json`, `en.json`: all UI text.
 - `src/routes/`: Portuguese routes at the root (`/fruta/<fruit>`), English under `/en` (`/en/fruit/<fruit>`).
 - `e2e/`: Playwright specs.
+
+## Adding a city
+
+1. Add an entry to `CITIES` in `src/lib/cities.ts`.
+2. Write its importer in `scripts/sources/<id>.ts` (with a test) and register it in `SOURCES` in `scripts/import-run.ts` under the same id.
+3. Add its council and licence to `about.credit` and `about.source` in both languages.
+4. Check its seasons: north of `NORTH_FROM_LAT` uses the northern calendar; a different climate (Algarve, islands) may need a new region in `src/lib/types.ts` and `data/species.json`.
+5. Check local rules on picking from public trees, and run `npm run import`.
+
+Tests fail if a city has no importer or is missing from the credits.
 
 ## Rules
 

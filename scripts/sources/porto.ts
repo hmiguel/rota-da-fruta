@@ -1,10 +1,14 @@
-import { PORTO_BBOX, inBBox } from '../../src/lib/geo.ts';
+import { city } from '../../src/lib/cities.ts';
+import { inBBox } from '../../src/lib/geo.ts';
+
+const PORTO_BBOX = city('porto').bbox;
 import { matchSpecies } from '../../src/lib/species.ts';
 import type { Species } from '../../src/lib/types.ts';
 import { text, type TreeFeature } from '../import-lib.ts';
 
 /** Porto City Council tree inventory, the layer behind its public "Árvores do Porto" ArcGIS dashboard. */
-export const PORTO_LAYER = 'https://services6.arcgis.com/1fFyrPgHFbxi0TNm/arcgis/rest/services/ArvoresPorto/FeatureServer/1';
+export const PORTO_LAYER =
+	'https://services6.arcgis.com/1fFyrPgHFbxi0TNm/arcgis/rest/services/ArvoresPorto/FeatureServer/1';
 const PAGE = 5000;
 
 export interface PortoFeature {

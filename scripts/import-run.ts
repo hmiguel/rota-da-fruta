@@ -4,6 +4,7 @@ import { fetchAllCascais, toCascaisFeature } from './sources/cascais.ts';
 import { fetchAllPorto, toPortoFeature } from './sources/porto.ts';
 
 export interface Source {
+	/** The city this source fills: an id from `src/lib/cities.ts` (a test checks they match). */
 	id: string;
 	/** Fewer trees than this means the upstream data is broken; abort instead of overwriting. */
 	min: number;
@@ -13,9 +14,21 @@ export interface Source {
 const keep = (t: TreeFeature | null): t is TreeFeature => t !== null;
 
 export const SOURCES: Source[] = [
-	{ id: 'lisbon', min: 500, load: async (f) => (await fetchAllCity(f)).map((x) => toTreeFeature(x, SPECIES)).filter(keep) },
-	{ id: 'cascais', min: 1000, load: async (f) => (await fetchAllCascais(f)).map((x) => toCascaisFeature(x, SPECIES)).filter(keep) },
-	{ id: 'porto', min: 1000, load: async (f) => (await fetchAllPorto(f)).map((x) => toPortoFeature(x, SPECIES)).filter(keep) }
+	{
+		id: 'lisbon',
+		min: 500,
+		load: async (f) => (await fetchAllCity(f)).map((x) => toTreeFeature(x, SPECIES)).filter(keep)
+	},
+	{
+		id: 'cascais',
+		min: 1000,
+		load: async (f) => (await fetchAllCascais(f)).map((x) => toCascaisFeature(x, SPECIES)).filter(keep)
+	},
+	{
+		id: 'porto',
+		min: 1000,
+		load: async (f) => (await fetchAllPorto(f)).map((x) => toPortoFeature(x, SPECIES)).filter(keep)
+	}
 ];
 
 export async function runImport(sources: Source[], fetchFn: typeof fetch) {

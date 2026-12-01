@@ -3,9 +3,15 @@ import type { TreeFeature } from './import-lib.ts';
 import { runImport, type Source } from './import-run.ts';
 
 const tree = (id: string, species = 'fig') =>
-	({ type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { id, species, address: null, parish: null, source: 'city' } }) as TreeFeature;
+	({
+		type: 'Feature',
+		geometry: { type: 'Point', coordinates: [0, 0] },
+		properties: { id, species, address: null, parish: null, source: 'city' }
+	}) as TreeFeature;
 const src = (id: string, trees: TreeFeature[], min = 1): Source => ({ id, min, load: async () => trees });
-const noFetch = (() => { throw new Error('no fetch'); }) as unknown as typeof fetch;
+const noFetch = (() => {
+	throw new Error('no fetch');
+}) as unknown as typeof fetch;
 
 test('merges sources and counts per source', async () => {
 	const { trees, meta } = await runImport([src('a', [tree('1'), tree('2', 'olive')]), src('b', [tree('3')])], noFetch);
@@ -20,6 +26,18 @@ test('rejects when a source is under its minimum', async () => {
 });
 
 test('rejects when a source fails', async () => {
-	const bad: Source = { id: 'x', min: 0, load: async () => { throw new Error('down'); } };
+	const bad: Source = {
+		id: 'x',
+		min: 0,
+		load: async () => {
+			throw new Error('down');
+		}
+	};
 	await expect(runImport([src('a', [tree('1')]), bad], noFetch)).rejects.toThrow(/x.*down/);
+});
+
+test('every city in the registry has exactly one import source', async () => {
+	const { SOURCES } = await import('./import-run.ts');
+	const { CITIES } = await import('../src/lib/cities.ts');
+	expect(SOURCES.map((s) => s.id).sort()).toEqual(CITIES.map((c) => c.id).sort());
 });

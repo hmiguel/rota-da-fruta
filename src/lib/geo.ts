@@ -1,19 +1,38 @@
+import { CITIES, START_CITY, city } from './cities.ts';
 import type { Region } from './types.ts';
 
-/** Lisbon municipality bounding box: minLon, minLat, maxLon, maxLat. */
-export const LISBON_BBOX = [-9.235, 38.69, -9.085, 38.8] as const;
+/** Cities closer than this (about 10 km) count as one area, so the towns between them are covered. */
+const JOIN_GAP = 0.1;
 
-/** Cascais municipality bounding box. */
-export const CASCAIS_BBOX = [-9.49, 38.67, -9.3, 38.79] as const;
+const near = (a: BBox, b: BBox) =>
+	a[0] <= b[2] + JOIN_GAP && b[0] <= a[2] + JOIN_GAP && a[1] <= b[3] + JOIN_GAP && b[1] <= a[3] + JOIN_GAP;
+const union = (a: BBox, b: BBox): BBox => [
+	Math.min(a[0], b[0]),
+	Math.min(a[1], b[1]),
+	Math.max(a[2], b[2]),
+	Math.max(a[3], b[3])
+];
 
-/** Porto municipality bounding box. */
-export const PORTO_BBOX = [-8.7, 41.13, -8.54, 41.19] as const;
+/** Joins boxes that touch or nearly touch until none do. */
+export function joinAreas(boxes: readonly BBox[]): BBox[] {
+	let out = [...boxes];
+	for (let merged = true; merged;) {
+		merged = false;
+		for (let i = 0; i < out.length && !merged; i++)
+			for (let j = i + 1; j < out.length && !merged; j++)
+				if (near(out[i], out[j])) {
+					out = [...out.filter((_, k) => k !== i && k !== j), union(out[i], out[j])];
+					merged = true;
+				}
+	}
+	return out;
+}
 
-/** Areas with trees: Lisbon with Cascais, and Porto. */
-export const AREAS = [[-9.49, 38.67, -9.085, 38.8], PORTO_BBOX] as const;
+/** Areas with trees: each city, with neighbouring cities (Lisbon and Cascais) joined into one. */
+export const AREAS: readonly BBox[] = joinAreas(CITIES.map((c) => c.bbox));
 
 /** Box around every area, used to limit panning. */
-export const SERVICE_BBOX = [-9.49, 38.67, -8.54, 41.19] as const;
+export const SERVICE_BBOX: BBox = AREAS.reduce(union);
 
 /**
  * How far the map can pan: the service area plus about 60 km on every side. With less, a city at
@@ -27,8 +46,8 @@ export const PAN_BBOX = [
 	SERVICE_BBOX[3] + PAN_MARGIN
 ] as const;
 
-/** First view of the map: Lisbon, where most trees are. Users can pan to Cascais. */
-export const START_BBOX = LISBON_BBOX;
+/** First view of the map. */
+export const START_BBOX: BBox = city(START_CITY).bbox;
 
 export type BBox = readonly [number, number, number, number];
 

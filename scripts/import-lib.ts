@@ -1,9 +1,11 @@
 import type { Feature, Point } from 'geojson';
-import { LISBON_BBOX, inBBox } from '../src/lib/geo.ts';
+import { city } from '../src/lib/cities.ts';
+import { inBBox } from '../src/lib/geo.ts';
 import { matchSpecies } from '../src/lib/species.ts';
 import type { Species, TreeProps } from '../src/lib/types.ts';
 
-export { LISBON_BBOX };
+/** Lisbon municipality bounding box, from the city registry. */
+export const LISBON_BBOX = city('lisbon').bbox;
 
 export const CITY_LAYER =
 	'https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Ambiente_DMEVAE/FeatureServer/0';
@@ -46,7 +48,7 @@ export function toTreeFeature(f: ArcFeature, list: Species[]): TreeFeature | nul
 
 export async function fetchAllCity(fetchFn: typeof fetch, pageSize = 2000): Promise<ArcFeature[]> {
 	const all: ArcFeature[] = [];
-	for (let offset = 0; ; ) {
+	for (let offset = 0; ;) {
 		const url =
 			`${CITY_LAYER}/query?where=1%3D1&outFields=COD_SIG_NEW,MORADA,ESPECIE_VA,FREG_2012,GlobalID` +
 			`&outSR=4326&f=geojson&orderByFields=GESP_C_PK&resultOffset=${offset}&resultRecordCount=${pageSize}`;

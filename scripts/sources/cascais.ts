@@ -1,4 +1,7 @@
-import { CASCAIS_BBOX, inBBox } from '../../src/lib/geo.ts';
+import { city } from '../../src/lib/cities.ts';
+import { inBBox } from '../../src/lib/geo.ts';
+
+const CASCAIS_BBOX = city('cascais').bbox;
 import { matchSpecies } from '../../src/lib/species.ts';
 import type { Species } from '../../src/lib/types.ts';
 import { text, type TreeFeature } from '../import-lib.ts';

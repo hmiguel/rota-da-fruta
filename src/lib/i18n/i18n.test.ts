@@ -99,11 +99,19 @@ test('copy is city-neutral: no title or description ties the site to one city', 
 		expect(pt[k], k).not.toMatch(/Lisboa|Porto|Cascais/);
 		expect(en[k], k).not.toMatch(/Lisbon|Porto|Cascais/);
 	}
-	// Where cities are named, as examples or as data credits, it is all of them.
-	for (const k of ['seo.home_description', 'seo.fruit_description', 'about.credit', 'about.source']) {
-		for (const city of ['Cascais', 'Porto']) {
-			expect(pt[k], k).toContain(city);
-			expect(en[k], k).toContain(city);
-		}
+});
+
+test('the data credits name every city council in the registry, with its licence', async () => {
+	const pt = (await import('./pt.json')).default as Record<string, string>;
+	const en = (await import('./en.json')).default as Record<string, string>;
+	const { CITIES } = await import('../cities.ts');
+	for (const c of CITIES) {
+		expect(pt['about.credit'], c.id).toContain(c.council);
+		expect(en['about.source'], c.id).toContain(c.name.en);
+		if (c.licence)
+			for (const k of ['about.credit', 'about.source']) {
+				expect(pt[k], `${k} ${c.id}`).toContain(c.licence);
+				expect(en[k], `${k} ${c.id}`).toContain(c.licence);
+			}
 	}
 });
