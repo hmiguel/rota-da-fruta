@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { SERVICE_BBOX, inBBox, inServiceArea } from './geo.ts';
 
-test('service area covers Lisbon, Cascais and Porto, not the land between', () => {
+test('service area covers Lisbon, Cascais, Porto and Coimbra, not the land between', () => {
 	for (const p of [
 		[-9.42, 38.7],
 		[-9.14, 38.72],
@@ -10,7 +10,8 @@ test('service area covers Lisbon, Cascais and Porto, not the land between', () =
 		expect(inServiceArea(p), String(p)).toBe(true);
 		expect(inBBox(p, SERVICE_BBOX), String(p)).toBe(true);
 	}
-	expect(inServiceArea([-8.43, 40.2])).toBe(false); // Coimbra
+	expect(inServiceArea([-8.43, 40.2])).toBe(true); // Coimbra
+	expect(inServiceArea([-8.65, 40.64])).toBe(false); // Aveiro
 	expect(inServiceArea([-7.9, 37.0])).toBe(false); // Faro
 });
 
@@ -48,14 +49,15 @@ test('panning leaves room around every area so each city can be centred on a pho
 test('neighbouring cities join into one area, distant ones stay apart', async () => {
 	const { AREAS, SERVICE_BBOX, joinAreas } = await import('./geo.ts');
 	const { city } = await import('./cities.ts');
-	// Lisbon and Cascais become one area (covering Oeiras between them); Porto is its own.
-	expect(AREAS).toHaveLength(2);
+	// Lisbon and Cascais become one area (covering Oeiras between them); Porto and Coimbra are their own.
+	expect(AREAS).toHaveLength(3);
 	expect(AREAS).toContainEqual([-9.49, 38.67, -9.085, 38.8]);
 	expect(AREAS).toContainEqual(city('porto').bbox);
-	expect(SERVICE_BBOX).toEqual([-9.49, 38.67, -8.54, 41.19]);
+	expect(AREAS).toContainEqual(city('coimbra').bbox);
+	expect(SERVICE_BBOX).toEqual([-9.49, 38.67, -8.36, 41.19]);
 	// A new city next to Porto (Gaia, say) would join Porto's area; one far away adds an area.
 	const gaia = [-8.66, 41.05, -8.52, 41.14] as const;
 	const faro = [-7.99, 37.0, -7.88, 37.06] as const;
-	expect(joinAreas([...AREAS, gaia])).toHaveLength(2);
-	expect(joinAreas([...AREAS, faro])).toHaveLength(3);
+	expect(joinAreas([...AREAS, gaia])).toHaveLength(3);
+	expect(joinAreas([...AREAS, faro])).toHaveLength(4);
 });
