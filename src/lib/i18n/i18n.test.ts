@@ -82,10 +82,25 @@ test('treeName picks singular or plural in the current language', async () => {
 	expect(treeName(loquat, 2)).toBe('loquat trees');
 });
 
-test('copy about where trees are covers Cascais and Porto too', async () => {
+test('copy is city-neutral: no title or description ties the site to one city', async () => {
 	const pt = (await import('./pt.json')).default as Record<string, string>;
 	const en = (await import('./en.json')).default as Record<string, string>;
-	for (const k of ['fruit.where', 'about.body', 'welcome.lead', 'map.label', 'about.credit', 'about.source']) {
+	const neutral = [
+		'seo.home_title',
+		'seo.fruit_title',
+		'seo.calendar_title',
+		'calendar.title',
+		'fruit.where',
+		'about.body',
+		'welcome.lead',
+		'map.label'
+	];
+	for (const k of neutral) {
+		expect(pt[k], k).not.toMatch(/Lisboa|Porto|Cascais/);
+		expect(en[k], k).not.toMatch(/Lisbon|Porto|Cascais/);
+	}
+	// Where cities are named, as examples or as data credits, it is all of them.
+	for (const k of ['seo.home_description', 'seo.fruit_description', 'about.credit', 'about.source']) {
 		for (const city of ['Cascais', 'Porto']) {
 			expect(pt[k], k).toContain(city);
 			expect(en[k], k).toContain(city);

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents working on Rota da Fruta, a community map of Lisbon's fruit trees that shows what's in season. Humans: see [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Guidance for AI coding agents working on Rota da Fruta, a community map of the fruit trees on city streets in Portugal (Lisbon, Porto and Cascais so far) that shows what's in season. Keep app and SEO copy city-neutral, so adding a city needs no copy changes; name cities only as examples or in data credits. Humans: see [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Stack
 

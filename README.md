@@ -1,14 +1,14 @@
 # Rota da Fruta
 
-A community map of Lisbon's fruit trees that shows what's in season right now. Open it on your phone while you're out: search for a fruit or tap one of the chips, and the map shows the trees with fruit to pick this month, each with its harvest months, a picking tip and directions.
+A community map of the fruit trees on city streets in Portugal (Lisbon, Porto and Cascais so far) that shows what's in season right now. Open it on your phone while you're out: search for a fruit or tap one of the chips, and the map shows the trees with fruit to pick this month, each with its harvest months, a picking tip and directions.
 
 **Live:** https://rotadafruta.org · Made in Europe · Free and open source (MIT)
 
-> **Em português:** a Rota da Fruta é um mapa comunitário das árvores de fruto de Lisboa que mostra o que está na época. É software livre: qualquer pessoa pode usar, estudar, melhorar e partilhar. Contribuições em português são bem-vindas.
+> **Em português:** a Rota da Fruta é um mapa comunitário das árvores de fruto nas ruas das cidades portuguesas (para já Lisboa, Porto e Cascais) que mostra o que está na época. É software livre: qualquer pessoa pode usar, estudar, melhorar e partilhar. Contribuições em português são bem-vindas.
 
 ## Where the data comes from
 
-The trees come from the city's open tree inventory ([Arvoredo, Câmara Municipal de Lisboa, Dados Abertos](https://dadosabertos.cm-lisboa.pt/dataset/arvoredo), CC0), filtered to species worth picking. Seasons are estimates for Lisbon's climate. Fruit whose collection is forbidden by law (stone pine cones, DL 77/2015) is never shown, and the app reminds people that Lisbon forbids climbing and beating public trees (Regulamento Municipal do Arvoredo, art. 9.º).
+The trees come from the cities' open tree inventories, filtered to species worth picking: Lisbon ([Arvoredo, Câmara Municipal de Lisboa, Dados Abertos](https://dadosabertos.cm-lisboa.pt/dataset/arvoredo), CC0), Cascais (Câmara Municipal de Cascais, CC BY 4.0) and Porto (Câmara Municipal do Porto). Seasons are estimates for each region's climate. Fruit whose collection is forbidden by law (stone pine cones, DL 77/2015) is never shown, and the app reminds people that Lisbon forbids climbing and beating public trees (Regulamento Municipal do Arvoredo, art. 9.º).
 
 ## Run it locally
 
@@ -48,4 +48,4 @@ If Rota da Fruta is useful to you, you can [sponsor it on GitHub](https://github
 
 ## Licence
 
-Code: [MIT](LICENSE). Tree data: Câmara Municipal de Lisboa, CC0. Map: © OpenStreetMap contributors, tiles by OpenFreeMap.
+Code: [MIT](LICENSE). Tree data: Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0) and Câmara Municipal do Porto. Map: © OpenStreetMap contributors, tiles by OpenFreeMap.

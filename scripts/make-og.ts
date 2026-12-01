@@ -29,14 +29,14 @@ const shoot = async (html: string, file: string) => {
 
 const showcase = ['loquat', 'fig', 'pomegranate', 'orange', 'persimmon', 'mulberry'];
 await shoot(
-	`<div><h1>${SITE_NAME}</h1><p>Árvores de fruto de Lisboa, na época certa.</p>` +
+	`<div><h1>${SITE_NAME}</h1><p>Árvores de fruto na rua, na época certa.</p>` +
 		`<div class="row">${showcase.map((id) => fruitSvg(EDIBLE.find((s) => s.id === id)!, 150)).join('')}</div></div>`,
 	'home.png'
 );
 for (const s of EDIBLE) {
 	const n = trees[s.id] ?? 0;
 	await shoot(
-		`${fruitSvg(s, 400)}<div><h1>${s.name_pt}</h1><p>${n} ${s.tree_pt[n === 1 ? 0 : 1]} em Lisboa,<br>${monthsSentence(s.ripe, 'pt')}.</p><div class="site">${SITE_NAME}</div></div>`,
+		`${fruitSvg(s, 400)}<div><h1>${s.name_pt}</h1><p>${n} ${s.tree_pt[n === 1 ? 0 : 1]} no mapa,<br>${monthsSentence(s.ripe, 'pt')}.</p><div class="site">${SITE_NAME}</div></div>`,
 		`${s.id}.png`
 	);
 }
