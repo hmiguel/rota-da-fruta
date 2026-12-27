@@ -54,7 +54,9 @@
 	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
 
 	type View = 'main' | 'calendar' | 'about' | 'etiquette' | 'settings' | 'install' | 'feedback';
-	let view = $state<View>('main');
+	/** Opened straight on one screen, from a link elsewhere in the app. */
+	const from = app.menuAt;
+	let view = $state<View>(from ?? 'main');
 	let sending = $state(false);
 
 	/** Sub-views open in place; focus goes to their back button, and back to the row that opened them. */
@@ -84,7 +86,9 @@
 		drawer.focus();
 		return () => {
 			for (const el of around) el.inert = false;
-			document.getElementById('menu-button')?.focus();
+			app.menuAt = null;
+			const link = from && document.querySelector<HTMLElement>('[data-testid=rules]');
+			(link || document.getElementById('menu-button'))?.focus();
 		};
 	});
 

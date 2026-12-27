@@ -5,6 +5,8 @@ export const app = $state({
 	filters: { ...DEFAULT_FILTERS } as Filters,
 	selectedTreeId: null as string | null,
 	menuOpen: false,
+	/** The menu screen to open on, when something other than the menu button opens it. */
+	menuAt: null as 'etiquette' | null,
 	/** The first-visit explanation of the site and the map. */
 	welcomeOpen: false,
 	searchOpen: false,

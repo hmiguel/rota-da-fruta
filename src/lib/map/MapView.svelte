@@ -64,6 +64,19 @@
 		if (following) geolocate?.trigger();
 	}
 
+	/** Moves a tree to the part of the map the tree card leaves free. On a phone that's the top half. */
+	function showTree(center: [number, number], zoom: number) {
+		stopFollowing();
+		map!.easeTo({
+			center,
+			zoom,
+			padding:
+				window.innerWidth >= 768
+					? { top: 0, bottom: 0, left: 0, right: 400 }
+					: { top: 130, bottom: Math.round(window.innerHeight / 2), left: 0, right: 0 }
+		});
+	}
+
 	function emitBounds() {
 		const b = map!.getBounds();
 		onBounds([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
@@ -99,7 +112,8 @@
 			m.addControl(
 				new maplibregl.AttributionControl({
 					compact: true,
-					customAttribution: '© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0), Câmara Municipal do Porto, Câmara Municipal de Coimbra · OpenFreeMap © OpenStreetMap'
+					customAttribution:
+						'© Câmara Municipal de Lisboa (CC0), Câmara Municipal de Cascais (CC BY 4.0), Câmara Municipal do Porto, Câmara Municipal de Coimbra · OpenFreeMap © OpenStreetMap'
 				}),
 				'bottom-left'
 			);
@@ -185,8 +199,12 @@
 					m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
 				});
 				m.on('click', 'tree', (ev) => {
-					const id = ev.features?.[0]?.properties.id;
-					if (id) app.selectedTreeId = String(id);
+					const f = ev.features?.[0];
+					if (!f?.properties.id) return;
+					app.selectedTreeId = String(f.properties.id);
+					// The card would cover it.
+					if (window.innerWidth < 768 && ev.point.y > window.innerHeight / 2 - 40)
+						showTree((f.geometry as GeoJSON.Point).coordinates as [number, number], m.getZoom());
 				});
 				for (const layer of ['clusters', 'tree']) {
 					m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
@@ -211,6 +229,10 @@
 			m.getCanvas().setAttribute('aria-label', t('map.label'));
 			if (new URLSearchParams(location.search).has('e2e')) {
 				(window as unknown as { __mapCenter: () => [number, number] }).__mapCenter = () => m.getCenter().toArray();
+				(window as unknown as { __treeAt: () => unknown }).__treeAt = () => {
+					const tree = trees.features.find((t) => t.properties.id === app.selectedTreeId);
+					return tree && !m.isMoving() ? m.project(tree.geometry.coordinates as [number, number]) : null;
+				};
 			}
 			map = instance = m;
 		});
@@ -238,15 +260,7 @@
 	$effect(() => {
 		const to = app.focus;
 		if (!map || !loaded || !to) return;
-		const wide = window.innerWidth >= 768;
-		stopFollowing();
-		map.easeTo({
-			center: to,
-			zoom: Math.max(map.getZoom(), 17),
-			padding: wide
-				? { top: 0, bottom: 0, left: 0, right: 400 }
-				: { top: 0, bottom: Math.round(window.innerHeight * 0.55), left: 0, right: 0 }
-		});
+		showTree(to, Math.max(map.getZoom(), 17));
 		app.focus = null;
 	});
 

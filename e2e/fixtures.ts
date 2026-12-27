@@ -113,3 +113,9 @@ export const test = base.extend<{ welcomed: boolean }>({
 		await use(context);
 	}
 });
+
+/** Shows the rarer reports on a tree's card, if they aren't showing yet. */
+export async function openProblems(page: Page) {
+	const more = page.getByTestId('report-more');
+	if (await more.count()) await more.click();
+}
