@@ -165,3 +165,14 @@ for (const width of [360, 390]) {
 		await fitsPhone(page, width, 'feedback form');
 	});
 }
+
+test('the location button has a name before the browser answers about permission', async ({ page }) => {
+	await page.addInitScript(() => {
+		navigator.permissions.query = () => new Promise(() => {});
+	});
+	await page.goto('/');
+	await expect(page.locator('.maplibregl-ctrl-geolocate')).toHaveAttribute(
+		'aria-label',
+		'Encontrar a minha localização'
+	);
+});
