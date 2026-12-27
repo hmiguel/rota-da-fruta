@@ -4,6 +4,10 @@
 	"name": "rota-da-fruta",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-12-01",
+	// Deploying points the domain here, replacing the DNS record it had.
+	"routes": [{ "pattern": "rotadafruta.org", "custom_domain": true }],
+	// Keeps the workers.dev address, which would otherwise be turned off by having a domain.
+	"workers_dev": true,
 	// Without this, a deploy deletes dashboard settings that aren't saved as secrets.
 	"keep_vars": true,
 	"assets": {
