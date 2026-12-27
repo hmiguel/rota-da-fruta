@@ -35,15 +35,15 @@ The secret key skips every access rule. Never put it in this repository or in a 
 
 ## Reviewing
 
-Open `submissions` in the table editor and change `status` from its list.
+Decide on the [review board](../docs/Board.md) once it's set up. Without it, open `submissions` in the table editor and change `status` from its list.
 
-| Status     | Meaning                                                                | Public? |
-| ---------- | ---------------------------------------------------------------------- | ------- |
-| `pending`  | Just arrived                                                           | No      |
-| `tracked`  | Has a card on the [review board](../docs/Board.md) (once there is one) | No      |
-| `approved` | Checked and live                                                       | Yes     |
-| `rejected` | Spam, wrong or abusive                                                 | No      |
-| `archived` | Was valid, now finished                                                | No      |
+| Status     | Meaning                                            | Public? |
+| ---------- | -------------------------------------------------- | ------- |
+| `pending`  | Just arrived                                       | No      |
+| `tracked`  | Has a card on the [review board](../docs/Board.md) | No      |
+| `approved` | Checked and live                                   | Yes     |
+| `rejected` | Spam, wrong or abusive                             | No      |
+| `archived` | Was valid, now finished                            | No      |
 
 - Approve or reject reports and reviews. Archive a `gone`, `wrong_species` or `not_public` report when the tree should be back on the map.
 - Feedback (`idea`, `problem`, `other`) can't be approved. Archive it once it's dealt with, or reject it.
