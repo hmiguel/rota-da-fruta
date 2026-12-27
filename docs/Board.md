@@ -47,7 +47,7 @@ Approved keeps growing, so hide older cards from the board without changing thei
 
 - **Title:** type, fruit and city, such as "Não está aqui: Azeitona, Porto".
 - **Details:** note, rating, suggested fruit (`actual_species`), date and language.
-- **Link:** the tree's location on a map.
+- **Links:** the tree in the app, and its location on a map.
 - **Labels:** the category (`report`, `review` or `feedback`) and the type (such as `ripe` or `tree_review`).
 - **Submission ID** ("Envio"): to match the card to its row. The row keeps the card's key in `external_ref`.
 

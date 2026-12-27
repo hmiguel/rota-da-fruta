@@ -4,6 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { filtersToQuery } from '../filters.ts';
+	import { withTree } from '../tree-link.ts';
 	import { i18n, t, type Lang } from '../i18n/index.svelte.ts';
 	import { calver } from '../version.ts';
 	import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SPONSOR_URL, homePath } from '../site.ts';
@@ -32,7 +33,7 @@
 	/** The same page in the other language, keeping the map's filters. */
 	const langHref = (l: Lang) =>
 		(l === i18n.lang ? page.url.pathname : page.data.alternate) +
-		(page.url.pathname === homePath(i18n.lang) ? filtersToQuery(app.filters, l) : '');
+		(page.url.pathname === homePath(i18n.lang) ? withTree(filtersToQuery(app.filters, l), app.selectedTreeId) : '');
 
 	// "Versão 2026.12.01-1356": when the running code was committed, linking to that commit.
 	const versionNote = $derived(t('menu.version', { v: calver(__COMMIT_TIME__) || __COMMIT__.slice(0, 7) }));

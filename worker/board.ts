@@ -1,5 +1,7 @@
 import species from '../data/species.json' with { type: 'json' };
 import { CITIES } from '../src/lib/cities.ts';
+import { absoluteUrl } from '../src/lib/site.ts';
+import { treePath } from '../src/lib/tree-link.ts';
 import pt from '../src/lib/i18n/pt.json' with { type: 'json' };
 
 /**
@@ -309,6 +311,10 @@ function newCard(item: Item, place: Place | null) {
 		.map((text) => line(plain(text)));
 	for (const [name, value] of facts)
 		if (value) content.push(line(plain(`${name}: `, { type: 'strong' }), plain(value)));
+	if (item.tree_id) {
+		const href = absoluteUrl(treePath(item.tree_id, 'pt'));
+		content.push(line(plain('Ver na Rota da Fruta', { type: 'link', attrs: { href } })));
+	}
 	if (place) {
 		const { lat, lng } = place;
 		const href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=19/${lat}/${lng}`;

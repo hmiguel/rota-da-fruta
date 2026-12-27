@@ -163,6 +163,7 @@ describe('new cards', () => {
 		expect(JSON.stringify(fields.description)).toContain(
 			'https://www.openstreetmap.org/?mlat=38.76723&mlon=-9.10793#map=19/38.76723/-9.10793'
 		);
+		expect(JSON.stringify(fields.description)).toContain(`"https://rotadafruta.org/?arvore=${FIG}"`);
 		expect(rows[0]).toMatchObject({ status: 'tracked', external_ref: 'FRUTA-100' });
 	});
 

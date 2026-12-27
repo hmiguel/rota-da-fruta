@@ -220,10 +220,17 @@
 		};
 	});
 
+	/** The open tree, only when the filters hide it: other trees must not redraw the map when opened. */
+	const kept = $derived.by(() => {
+		const id = app.selectedTreeId;
+		const tree = id && trees.features.find((t) => t.properties.id === id);
+		return tree && !matchesFilter(tree.properties, filters) ? id : null;
+	});
 	$effect(() => {
 		if (!map || !loaded) return;
 		const f = filters;
-		const features = trees.features.filter((t) => matchesFilter(t.properties, f));
+		// The open tree always shows, even when the filters would hide it.
+		const features = trees.features.filter((t) => matchesFilter(t.properties, f) || t.properties.id === kept);
 		(map.getSource('trees') as GeoJSONSource).setData({ type: 'FeatureCollection', features });
 	});
 
