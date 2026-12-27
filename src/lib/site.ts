@@ -6,6 +6,7 @@ import type { Lang } from './i18n/index.svelte.ts';
 export const SITE_NAME = 'Rota da Fruta';
 export const REPO_URL = 'https://github.com/hmiguel/fruta-da-rua';
 export const SPONSOR_URL = 'https://github.com/sponsors/hmiguel';
+export const CONTACT_EMAIL = 'ola@rotadafruta.org';
 export const SITE_URL = (import.meta.env?.PUBLIC_SITE_URL as string | undefined) ?? 'https://rotadafruta.org';
 
 export const EDIBLE: Species[] = SPECIES.filter((s) => s.tier !== 'excluded');

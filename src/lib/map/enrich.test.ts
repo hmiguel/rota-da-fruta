@@ -1,7 +1,7 @@
 import type { FeatureCollection, Point } from 'geojson';
 import { expect, test } from 'vitest';
 import { speciesById } from '../species.ts';
-import type { TreeProps } from '../types.ts';
+import type { Report, TreeProps } from '../types.ts';
 import { OUT_COLOR, enrich } from './enrich.ts';
 
 const tree = (id: string, species: string) => ({
@@ -36,4 +36,30 @@ test('enrich uses the northern calendar for trees in Porto', () => {
 	const [lisbon, north] = enrich(both, new Date('2026-04-15T12:00Z')).features.map((f) => f.properties.status);
 	expect(lisbon).toBe('in_season');
 	expect(north).toBe('soon');
+});
+
+const november = new Date('2026-11-15T12:00Z');
+const reports = (latest: [string, Report][], hidden: string[] = []) => ({
+	latest: new Map(latest),
+	hidden: new Set(hidden)
+});
+
+test('enrich lets a fresh approved report override the calendar', () => {
+	const r = reports([
+		['a', { kind: 'ripe', at: '2026-11-14T09:00Z' }],
+		['b', { kind: 'picked', at: '2026-11-14T09:00Z' }]
+	]);
+	const [fig, persimmon] = enrich(fc, november, r).features.map((f) => f.properties);
+	expect(fig).toMatchObject({ status: 'ripe', pickable: true, color: speciesById('fig')!.color });
+	expect(persimmon).toMatchObject({ status: 'picked', pickable: false, color: OUT_COLOR });
+});
+
+test('enrich ignores reports older than 14 days', () => {
+	const r = reports([['b', { kind: 'picked', at: '2026-10-31T09:00Z' }]]);
+	expect(enrich(fc, november, r)).toEqual(enrich(fc, november));
+});
+
+test('enrich leaves out trees reported as not there', () => {
+	expect(enrich(fc, november, reports([], ['a'])).features.map((f) => f.properties.id)).toEqual(['b']);
+	expect(enrich(fc, november, null)).toEqual(enrich(fc, november));
 });

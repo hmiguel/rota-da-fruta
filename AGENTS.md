@@ -28,6 +28,8 @@ Before calling a change done, `npm test`, `npm run check` and `npm run e2e` must
 - `data/species.json`: curated species list (`eat` or `prep`, harvest months, colours, notes). Excluded species go under `x_excluded`.
 - `scripts/`: data import (`import-city.ts`, `import-lib.ts`) and asset generators (art, icons, OG images).
 - `static/trees.json`, `static/meta.json`: generated data. Do not hand-edit; regenerate with `npm run import`. Compact format is defined in `src/lib/trees-format.ts`.
+- `api/`: the site's API, between the forms and the feedback database (`handler.ts`). The contract is `docs/openapi.yml`; change both together. `functions/` only connects it to Cloudflare Pages.
+- `supabase/`: the feedback database (migrations, tests, and how to review items). See `supabase/README.md`.
 - `src/lib/cities.ts`: the city registry (names, municipality box, council, licence). Map areas, pan limits, start view and place search are derived from it.
 - `src/lib/`: app logic (season, filters, nearby, state, i18n). Unit tests live beside the code as `*.test.ts`.
 - `src/lib/ui/kit/`: shared UI pieces (icons, icon button, panel header). Reuse these instead of making new ones.
@@ -55,5 +57,5 @@ Tests fail if a city has no importer or is missing from the credits.
 - **Only legal, safe fruit.** Never show species that are toxic, protected or illegal to pick in Portugal (for example stone pine cones, DL 77/2015). Put them in `x_excluded`.
 - **Time zone.** Season status is computed for the current month in Lisbon time, not the device's time zone.
 - **Tests with changes.** A behaviour change comes with a test that fails without it.
-- **Static only.** The site is prerendered; don't add server-only runtime features.
+- **Static, except `/api`.** The site is prerendered and must work without the API. Don't add other server-only runtime features. Secrets belong to the API: never in a `PUBLIC_` setting, the repository or `src/`.
 - **Conventional Commits.** Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `feat(map): show nearby trees first` or `fix(i18n): add missing pt key`. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.

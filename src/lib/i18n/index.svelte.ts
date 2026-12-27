@@ -43,3 +43,8 @@ export function monthShort(m: number): string {
 		timeZone: 'UTC'
 	});
 }
+
+/** "4,5 em 5": a star rating in words. */
+export function ratingText(n: number): string {
+	return t('review.rating_value', { n: n.toLocaleString(i18n.lang === 'en' ? 'en-GB' : 'pt-PT') });
+}

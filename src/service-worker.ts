@@ -60,7 +60,7 @@ sw.addEventListener('fetch', (event) => {
 		event.respondWith(staleWhileRevalidate(request));
 		return;
 	}
-	if (url.origin !== location.origin) return;
+	if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
 
 	event.respondWith(
 		(async () => {

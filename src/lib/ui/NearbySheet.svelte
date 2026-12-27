@@ -81,7 +81,12 @@
 	onpointermove={move}
 	onpointerup={up}
 	onpointercancel={up}
-	onkeydown={(e) => e.key === 'Escape' && app.nearbyOpen && !app.menuOpen && !app.searchOpen && setOpen(false)}
+	onkeydown={(e) => {
+		if (e.key !== 'Escape' || !app.nearbyOpen || app.menuOpen || app.searchOpen) return;
+		// Tells the tree sheet that this Escape is used up.
+		e.preventDefault();
+		setOpen(false);
+	}}
 />
 
 <div class="panel" class:animate={animate && !drag} data-testid="summary-panel" bind:clientHeight={height}>

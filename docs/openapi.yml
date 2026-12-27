@@ -1,0 +1,332 @@
+openapi: 3.1.0
+info:
+  title: Rota da Fruta API
+  version: 1.0.0
+  description: |
+    Between the site and its feedback database. Only the site itself may send items.
+    Everything sent waits for approval; only approved reports and reviews can be read.
+
+    Code: `api/handler.ts`. A test in `api/handler.test.ts` checks that both agree.
+servers:
+  - url: https://rotadafruta.org
+  - url: http://localhost:8080
+    description: Local development
+
+paths:
+  /api/submissions:
+    post:
+      operationId: sendItem
+      summary: Send a report, a review or feedback
+      description: |
+        Saves one item for approval. Needs an `Origin` header that matches the site, and a Turnstile
+        token, which works once and for 5 minutes. Unknown fields are ignored, but a field
+        that belongs to another type (such as `rating` on a `ripe` report) is refused. The body can have up to 8 KB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewItem'
+            examples:
+              report:
+                summary: The map has the wrong fruit
+                value:
+                  type: wrong_species
+                  tree_id: porto:1234
+                  species: olive
+                  actual_species: loquat
+                  lang: pt
+                  token: XXXX.DUMMY.TOKEN.XXXX
+              review:
+                summary: A review
+                value:
+                  type: tree_review
+                  tree_id: porto:1234
+                  species: fig
+                  rating: 4.5
+                  note: Boa, com ramos baixos.
+                  lang: pt
+                  token: XXXX.DUMMY.TOKEN.XXXX
+              feedback:
+                summary: An idea
+                value:
+                  type: idea
+                  note: Mostrar as árvores mais altas.
+                  lang: pt
+                  token: XXXX.DUMMY.TOKEN.XXXX
+      responses:
+        '201':
+          description: Saved, waiting for approval. No body.
+        '400':
+          $ref: '#/components/responses/BadItem'
+        '403':
+          description: '`bot_check`: the token is missing, refused, expired or already used. `other_site`: not sent from the site.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/WrongMethod'
+        '413':
+          description: '`too_large`: the body is over 8 KB.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: |
+            `sender_limit`: 10 items today from this connection. `daily_limit`: 50 items today from everyone.
+            `backlog_limit`: 200 items are waiting for a decision. Days are Lisbon days.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          $ref: '#/components/responses/Unavailable'
+        '503':
+          $ref: '#/components/responses/NotSetUp'
+
+  /api/reports:
+    get:
+      operationId: getReports
+      summary: Approved reports that change the map
+      responses:
+        '200':
+          description: Kept for up to 5 minutes, so a new approval can take that long to appear.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reports'
+        '405':
+          $ref: '#/components/responses/WrongMethod'
+        '502':
+          $ref: '#/components/responses/Unavailable'
+        '503':
+          $ref: '#/components/responses/NotSetUp'
+
+  /api/reviews:
+    get:
+      operationId: getReviews
+      summary: The 20 newest approved reviews of a tree
+      parameters:
+        - name: tree_id
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/TreeId'
+      responses:
+        '200':
+          description: Newest first; empty when there are none. Kept for up to 5 minutes.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items:
+                  $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadItem'
+        '405':
+          $ref: '#/components/responses/WrongMethod'
+        '502':
+          $ref: '#/components/responses/Unavailable'
+        '503':
+          $ref: '#/components/responses/NotSetUp'
+
+components:
+  responses:
+    BadItem:
+      description: '`bad_item`: something is missing or not valid.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    WrongMethod:
+      description: '`wrong_method`: the `Allow` header says which one works.'
+      headers:
+        Allow:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: '`unavailable`: the database or the bot check did not answer. Nothing was saved, as far as we know.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotSetUp:
+      description: '`unavailable`: the API is missing a setting.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum:
+            - sender_limit
+            - daily_limit
+            - backlog_limit
+            - bad_item
+            - bot_check
+            - other_site
+            - too_large
+            - not_found
+            - wrong_method
+            - unavailable
+
+    TreeId:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: The tree's id in `static/trees.json`.
+      examples: ['porto:1234']
+    Species:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: A species id from `data/species.json`.
+      examples: [fig]
+    Lang:
+      type: string
+      enum: [pt, en]
+      description: The language the person was using.
+    Token:
+      type: string
+      maxLength: 2048
+      description: From the Turnstile widget.
+    Rating:
+      type: number
+      minimum: 0.5
+      maximum: 5
+      multipleOf: 0.5
+
+    NewItem:
+      oneOf:
+        - $ref: '#/components/schemas/NewReport'
+        - $ref: '#/components/schemas/NewWrongFruit'
+        - $ref: '#/components/schemas/NewReview'
+        - $ref: '#/components/schemas/NewFeedback'
+    NewReport:
+      type: object
+      required: [type, tree_id, species, lang, token]
+      properties:
+        type:
+          type: string
+          enum: [ripe, picked, gone, not_public]
+        tree_id:
+          $ref: '#/components/schemas/TreeId'
+        species:
+          $ref: '#/components/schemas/Species'
+        note:
+          type: string
+          maxLength: 500
+        lang:
+          $ref: '#/components/schemas/Lang'
+        token:
+          $ref: '#/components/schemas/Token'
+    NewWrongFruit:
+      type: object
+      required: [type, tree_id, species, lang, token]
+      properties:
+        type:
+          type: string
+          enum: [wrong_species]
+        tree_id:
+          $ref: '#/components/schemas/TreeId'
+        species:
+          description: The one the map shows.
+          $ref: '#/components/schemas/Species'
+        actual_species:
+          description: The one it really is, if known. Must differ from `species`.
+          $ref: '#/components/schemas/Species'
+        note:
+          type: string
+          maxLength: 500
+        lang:
+          $ref: '#/components/schemas/Lang'
+        token:
+          $ref: '#/components/schemas/Token'
+    NewReview:
+      type: object
+      required: [type, tree_id, species, rating, lang, token]
+      properties:
+        type:
+          type: string
+          enum: [tree_review]
+        tree_id:
+          $ref: '#/components/schemas/TreeId'
+        species:
+          $ref: '#/components/schemas/Species'
+        rating:
+          $ref: '#/components/schemas/Rating'
+        note:
+          type: string
+          maxLength: 500
+        lang:
+          $ref: '#/components/schemas/Lang'
+        token:
+          $ref: '#/components/schemas/Token'
+    NewFeedback:
+      type: object
+      required: [type, note, lang, token]
+      properties:
+        type:
+          type: string
+          enum: [idea, problem, other]
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Not only spaces.
+        lang:
+          $ref: '#/components/schemas/Lang'
+        token:
+          $ref: '#/components/schemas/Token'
+
+    Reports:
+      type: object
+      required: [latest, hidden]
+      properties:
+        latest:
+          type: array
+          description: The newest condition of each tree, from the last 14 days.
+          items:
+            type: object
+            required: [tree_id, kind, at]
+            properties:
+              tree_id:
+                $ref: '#/components/schemas/TreeId'
+              kind:
+                type: string
+                enum: [ripe, picked]
+              at:
+                type: string
+                format: date-time
+        hidden:
+          type: array
+          description: Trees to leave off the map.
+          items:
+            $ref: '#/components/schemas/TreeId'
+    Review:
+      type: object
+      required: [id, rating, note, at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          $ref: '#/components/schemas/Rating'
+        note:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time

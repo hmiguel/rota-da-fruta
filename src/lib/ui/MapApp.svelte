@@ -8,6 +8,7 @@
 	import MapView from '$lib/map/MapView.svelte';
 	import { lisbonMonth } from '$lib/season.ts';
 	import { app } from '$lib/state.svelte.ts';
+	import { canSend, loadReports, type TreeReports } from '$lib/submissions.ts';
 	import type { TreeProps } from '$lib/types.ts';
 	import { unpackTrees, type PackedTrees } from '$lib/trees-format.ts';
 	import FruitChips from './FruitChips.svelte';
@@ -22,8 +23,13 @@
 	let now = $state(new Date());
 	const month = $derived(lisbonMonth(now));
 
+	/** Approved reports from the community; null until they arrive, and the map never waits for them. */
+	let reports = $state.raw<TreeReports | null>(null);
+	let reportsAt = 0;
+	const REPORTS_FRESH_MS = 60 * 60_000;
+
 	let raw = $state.raw<FeatureCollection<Point, TreeProps> | null>(null);
-	const trees: EnrichedFC | null = $derived(raw ? enrich(raw, now) : null);
+	const trees: EnrichedFC | null = $derived(raw ? enrich(raw, now, reports) : null);
 	let failed = $state(false);
 	let bounds = $state<BBox>(START_BBOX);
 	let panelHeight = $state(0);
@@ -42,6 +48,18 @@
 	);
 	const selected = $derived(app.selectedTreeId ? byId.get(app.selectedTreeId) : undefined);
 
+	async function refreshReports() {
+		if (!canSend) return;
+		reportsAt = Date.now();
+		try {
+			reports = await loadReports();
+			now = new Date();
+		} catch {
+			// Offline or the database is down: keep what we have, and try again on the next visit.
+			reportsAt = 0;
+		}
+	}
+
 	onMount(async () => {
 		// A link (`?fruta=figo,nespera&epoca=0`) wins over what was chosen last time.
 		app.filters = filtersFromQuery(location.search, i18n.lang) ?? readSaved(localStorage) ?? app.filters;
@@ -54,9 +72,14 @@
 		} catch {
 			failed = true;
 		}
-		// An installed app can stay open for days: refresh seasons when it comes back into view.
+		void refreshReports();
+		// An installed app can stay open for days: refresh seasons and reports when it comes back into view.
 		document.addEventListener('visibilitychange', () => {
-			if (document.visibilityState === 'visible' && lisbonMonth(new Date()) !== month) now = new Date();
+			if (document.visibilityState !== 'visible') return;
+			// Moving `now` redraws every tree, so only when the season or the age of a report may have changed.
+			const aged = reports && Date.now() - now.getTime() > REPORTS_FRESH_MS;
+			if (aged || lisbonMonth(new Date()) !== month) now = new Date();
+			if (Date.now() - reportsAt > REPORTS_FRESH_MS) void refreshReports();
 		});
 		if (new URLSearchParams(location.search).has('e2e')) {
 			(window as unknown as { __openFirstTree: () => void }).__openFirstTree = () => {
