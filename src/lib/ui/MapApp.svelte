@@ -10,6 +10,7 @@
 	import { app } from '$lib/state.svelte.ts';
 	import { canSend, loadReports, type TreeReports } from '$lib/submissions.ts';
 	import type { TreeProps } from '$lib/types.ts';
+	import { treeFromQuery, withTree } from '$lib/tree-link.ts';
 	import { unpackTrees, type PackedTrees } from '$lib/trees-format.ts';
 	import FruitChips from './FruitChips.svelte';
 	import Menu from './Menu.svelte';
@@ -48,6 +49,25 @@
 	);
 	const selected = $derived(app.selectedTreeId ? byId.get(app.selectedTreeId) : undefined);
 
+	/** Said when a link's tree, or the open one, is no longer on the map. */
+	let notice = $state('');
+	$effect(() => {
+		if (selected) {
+			notice = '';
+		} else if (trees && app.selectedTreeId) {
+			app.selectedTreeId = null;
+			linked = null;
+			notice = t('share.gone');
+		}
+	});
+	/** The tree in the link that opened the app: the map goes there once it's known. */
+	let linked = $state<string | null>(null);
+	$effect(() => {
+		if (!linked || selected?.properties.id !== linked) return;
+		app.focus = selected.geometry.coordinates as [number, number];
+		linked = null;
+	});
+
 	async function refreshReports() {
 		if (!canSend) return;
 		reportsAt = Date.now();
@@ -63,6 +83,8 @@
 	onMount(async () => {
 		// A link (`?fruta=figo,nespera&epoca=0`) wins over what was chosen last time.
 		app.filters = filtersFromQuery(location.search, i18n.lang) ?? readSaved(localStorage) ?? app.filters;
+		linked = treeFromQuery(location.search);
+		if (linked) app.selectedTreeId = linked;
 		ready = true;
 		app.welcomeOpen = isFirstVisit(localStorage);
 		try {
@@ -89,12 +111,12 @@
 		}
 	});
 
-	// Remember the filters and keep them in the address, so a shared link shows the same map.
+	// Remember the filters and keep them in the address with the open tree, so a link shows the same map.
 	$effect(() => {
 		if (!ready) return;
 		const f = app.filters;
 		writeSaved(f, localStorage);
-		const search = withFilters(location.search, f, i18n.lang);
+		const search = withTree(withFilters(location.search, f, i18n.lang), app.selectedTreeId);
 		if (search !== location.search) history.replaceState(history.state, '', location.pathname + search + location.hash);
 	});
 </script>
@@ -119,6 +141,7 @@
 		visible={summary.visible}
 		status={trees ? null : failed ? t('app.load_error') : t('app.loading')}
 	/>
+	<p class="notice" class:shown={notice} role="status" data-testid="notice">{notice}</p>
 	{#if selected}
 		<TreeSheet tree={selected} {month} onClose={() => (app.selectedTreeId = null)} />
 	{/if}
@@ -158,6 +181,22 @@
 		.top > :global(.results) {
 			max-width: 390px;
 		}
+	}
+	.notice {
+		position: absolute;
+		z-index: 2;
+		top: calc(max(10px, env(safe-area-inset-top)) + 124px);
+		left: 12px;
+		margin: 0;
+		max-width: calc(100% - 24px);
+		box-sizing: border-box;
+		pointer-events: none;
+	}
+	.notice.shown {
+		padding: 10px 14px;
+		background: var(--sheet);
+		border: 1.5px solid var(--ink);
+		border-radius: 12px 14px 12px 16px;
 	}
 	.skip {
 		position: absolute;

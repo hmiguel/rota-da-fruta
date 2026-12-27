@@ -9,6 +9,7 @@
 	import { regionOf } from '../geo.ts';
 	import { canSend, loadReviews, type TreeRatings } from '../submissions.ts';
 	import MonthsBar from './MonthsBar.svelte';
+	import ShareTree from './ShareTree.svelte';
 	import TreeActions from './TreeActions.svelte';
 	import TreeReviews from './TreeReviews.svelte';
 	import IconButton from './kit/IconButton.svelte';
@@ -137,12 +138,15 @@
 			</p>
 		{/if}
 		<p class="etiquette">{t('sheet.etiquette')}</p>
-		<a
-			class="directions"
-			href="https://www.google.com/maps/dir/?api=1&destination={lat},{lng}"
-			target="_blank"
-			rel="noopener">{t('sheet.directions')}</a
-		>
+		<div class="go">
+			<a
+				class="directions"
+				href="https://www.google.com/maps/dir/?api=1&destination={lat},{lng}"
+				target="_blank"
+				rel="noopener">{t('sheet.directions')}</a
+			>
+			<ShareTree id={treeId} title={[speciesName(sp), tree.properties.address].filter(Boolean).join(', ')} />
+		</div>
 	{/if}
 	{#if canSend}
 		{#key tree.properties.id}
@@ -273,8 +277,13 @@
 		line-height: 1.4;
 		color: var(--pencil);
 	}
+	.go {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 10px;
+	}
 	.directions {
-		display: block;
+		flex: 1;
 		padding: 10px;
 		border: 1.5px solid var(--ink);
 		border-radius: 12px 14px 12px 16px;

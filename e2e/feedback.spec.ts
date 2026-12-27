@@ -489,7 +489,7 @@ test.describe('nothing gets lost', () => {
 	});
 
 	test('going back waits until a report is sent or refused', async ({ page }) => {
-		await fakeApi(page, { post: { status: 500, delay: 600 } });
+		await fakeApi(page, { post: { status: 500, delay: 2500 } });
 		await openTree(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-note').fill('Foi cortada');
@@ -503,7 +503,7 @@ test.describe('nothing gets lost', () => {
 	});
 
 	test('going back in the menu waits too', async ({ page }) => {
-		await fakeApi(page, { post: { status: 500, delay: 600 } });
+		await fakeApi(page, { post: { status: 500, delay: 2500 } });
 		await page.goto('/');
 		await page.getByTestId('menu-open').click();
 		await page.getByTestId('feedback').click();
