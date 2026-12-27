@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { i18n, ratingText, t } from '../i18n/index.svelte.ts';
-	import { loadReviews } from '../submissions.ts';
+	import type { Review } from '../submissions.ts';
 
 	import Stars from './kit/Stars.svelte';
 
-	/** Approved reviews of one tree. Shows nothing while loading, when there are none, or if it fails. */
-	let { treeId }: { treeId: string } = $props();
-
-	const loading = $derived(loadReviews(treeId).catch(() => []));
+	/** What people wrote about one tree, once approved. Nothing shows when there is none. */
+	let { reviews }: { reviews: Review[] } = $props();
 
 	const month = (at: string) =>
 		new Date(at).toLocaleDateString(i18n.lang === 'en' ? 'en-GB' : 'pt-PT', {
@@ -17,25 +15,21 @@
 		});
 </script>
 
-{#await loading then reviews}
-	{#if reviews.length}
-		<section data-testid="reviews" aria-labelledby="reviews-title">
-			<h3 id="reviews-title">{t('review.title')}</h3>
-			<ul>
-				{#each reviews as r (r.id)}
-					<li>
-						<p class="head">
-							<span role="img" aria-label={ratingText(r.rating)}><Stars value={r.rating} size={18} /></span>{month(
-								r.at
-							)}
-						</p>
-						{#if r.note}<p class="note">{r.note}</p>{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-{/await}
+{#if reviews.length}
+	<section data-testid="reviews" aria-labelledby="reviews-title">
+		<h3 id="reviews-title">{t('review.title')}</h3>
+		<ul>
+			{#each reviews as r (r.id)}
+				<li>
+					<p class="head">
+						<span role="img" aria-label={ratingText(r.rating)}><Stars value={r.rating} size={18} /></span>{month(r.at)}
+					</p>
+					<p class="note">{r.note}</p>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 <style>
 	h3 {

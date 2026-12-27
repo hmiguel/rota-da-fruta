@@ -8,7 +8,7 @@ Items marked *(my call)* were not decided by the maintainer and are open to corr
 
 > **Update, 2026-12-27:** items now go through an API on the site (`/api`), with a bot check and a limit of
 > 10 a day per connection. The browser no longer talks to Supabase, and visitors can no longer insert rows
-> directly. Where this document says otherwise, `docs/openapi.yml` and `supabase/README.md` are right.
+> directly. Star ratings count straight away; only notes and reports wait for approval. Where this document says otherwise, `docs/openapi.yml` and `supabase/README.md` are right.
 
 ## Intent
 

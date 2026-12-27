@@ -18,7 +18,11 @@ export interface Extras {
 	fetchFn?: typeof fetch;
 	now?: Date;
 	/** Where good answers are kept (Cloudflare's cache). */
-	cache?: { match(key: string): Promise<Response | undefined>; put(key: string, res: Response): Promise<void> };
+	cache?: {
+		match(key: string): Promise<Response | undefined>;
+		put(key: string, res: Response): Promise<void>;
+		delete(key: string): Promise<unknown>;
+	};
 	/** Lets work finish after the answer is sent. */
 	waitUntil?: (work: Promise<unknown>) => void;
 }
@@ -31,6 +35,7 @@ export const ITEM_FIELDS = [...TEXT_FIELDS, 'rating'];
 const LIMITS = ['sender_limit', 'daily_limit', 'backlog_limit'] as const;
 export const ERRORS = [
 	...LIMITS,
+	'already_rated',
 	'bad_item',
 	'bot_check',
 	'other_site',
@@ -86,8 +91,7 @@ async function route(request: Request, env: Env, extras: Extras): Promise<Respon
 			only('GET');
 			const tree = url.searchParams.get('tree_id') ?? '';
 			if (!tree || tree.length > 100) throw new Refusal(400, 'bad_item');
-			const key = `${url.origin}/api/reviews?tree_id=${encodeURIComponent(tree)}`;
-			return cached(key, extras, () => reviews(tree, env, extras));
+			return cached(reviewsKey(url, tree), extras, () => reviews(tree, env, extras));
 		}
 		default:
 			throw new Refusal(404, 'not_found');
@@ -107,11 +111,17 @@ async function send(request: Request, url: URL, env: Env, extras: Extras): Promi
 		body: JSON.stringify({ ...item, sender }),
 		signal: AbortSignal.timeout(TIMEOUT_MS)
 	});
-	if (res.ok) return new Response(null, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+	if (res.ok) {
+		// So whoever sent a rating sees it count. Elsewhere in the world it can take the usual 5 minutes.
+		if (item.type === 'tree_review')
+			await extras.cache?.delete(reviewsKey(url, item.tree_id as string)).catch(() => {});
+		return new Response(null, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+	}
 
 	const { code = '', message } = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
 	const limit = LIMITS.find((l) => l === message);
 	if (res.status === 429 && limit) throw new Refusal(429, limit);
+	if (res.status === 409 && message === 'already_rated') throw new Refusal(409, message);
 	// Postgres classes 22 and 23: a value of the wrong kind, or one a rule doesn't allow.
 	if (/^2[23]/.test(code)) throw new Refusal(400, 'bad_item');
 	throw new Error(`Supabase answered ${res.status} ${code}`);
@@ -187,16 +197,19 @@ function network(ip: string): string {
 
 const base = (env: Env) => env.SUPABASE_URL.replace(/\/+$/, '');
 
-/** Approved items, newest first. */
-async function load<T>(env: Env, params: Record<string, string>, { fetchFn = fetch }: Extras): Promise<T[]> {
-	const query = new URLSearchParams({ ...params, order: 'created_at.desc' });
-	const res = await fetchFn(`${base(env)}/rest/v1/submissions?${query}`, {
+/** Reads one table or view with the public key. */
+async function read<T>(env: Env, from: string, params: Record<string, string>, extras: Extras): Promise<T[]> {
+	const res = await (extras.fetchFn ?? fetch)(`${base(env)}/rest/v1/${from}?${new URLSearchParams(params)}`, {
 		headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY },
 		signal: AbortSignal.timeout(TIMEOUT_MS)
 	});
 	if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
 	return (await res.json()) as T[];
 }
+
+/** Approved items, newest first. */
+const load = <T>(env: Env, params: Record<string, string>, extras: Extras) =>
+	read<T>(env, 'submissions', { ...params, order: 'created_at.desc' }, extras);
 
 async function reports(env: Env, extras: Extras) {
 	const since = new Date((extras.now ?? new Date()).getTime() - REPORT_TTL_DAYS * 86_400_000).toISOString();
@@ -221,13 +234,21 @@ async function reports(env: Env, extras: Extras) {
 	return { latest: [...latest.values()], hidden: [...new Set(hide.map((r) => r.tree_id))] };
 }
 
+/** `v` changes with the shape of the answer, so a new version of the site never gets an old one. */
+const reviewsKey = (url: URL, tree: string) => `${url.origin}/api/reviews?v=2&tree_id=${encodeURIComponent(tree)}`;
+
+/** Every rating counts in the average straight away; what people wrote shows once approved. */
 async function reviews(tree: string, env: Env, extras: Extras) {
-	const rows = await load<{ id: string; rating: number; note: string | null; created_at: string }>(
-		env,
-		{ select: 'id,rating,note,created_at', type: 'eq.tree_review', tree_id: `eq.${tree}`, limit: '20' },
-		extras
-	);
-	return rows.map(({ created_at, ...r }) => ({ ...r, at: created_at }));
+	const tree_id = `eq.${tree}`;
+	const [ratings, written] = await Promise.all([
+		read<{ average: number; count: number }>(env, 'tree_ratings', { select: 'average,count', tree_id }, extras),
+		load<{ id: string; rating: number; note: string; created_at: string }>(
+			env,
+			{ select: 'id,rating,note,created_at', type: 'eq.tree_review', note: 'not.is.null', tree_id, limit: '20' },
+			extras
+		)
+	]);
+	return { rating: ratings[0] ?? null, reviews: written.map(({ created_at, ...r }) => ({ ...r, at: created_at })) };
 }
 
 /** Kept by Cloudflare for 5 minutes, but not by the browser: a reload shows what's there now. */

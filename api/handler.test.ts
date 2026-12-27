@@ -134,6 +134,8 @@ describe('sending', () => {
 		[json({ code: 'PT429', message: 'sender_limit' }, 429), 429, 'sender_limit'],
 		[json({ code: 'PT429', message: 'daily_limit' }, 429), 429, 'daily_limit'],
 		[json({ code: 'PT429', message: 'backlog_limit' }, 429), 429, 'backlog_limit'],
+		[json({ code: 'PT409', message: 'already_rated' }, 409), 409, 'already_rated'],
+		[json({ code: '23505', message: 'duplicate key' }, 409), 400, 'bad_item'],
 		[json({ message: 'slow down' }, 429), 502, 'unavailable'],
 		[json({ code: '23514', message: 'violates check rating_when_needed' }, 400), 400, 'bad_item'],
 		[json({ code: '42501' }, 401), 502, 'unavailable'],
@@ -220,16 +222,29 @@ describe('reading', () => {
 		expect(asked[1]).toMatchObject({ type: 'in.(gone,wrong_species,not_public)', limit: '1000' });
 	});
 
-	it('gives the 20 newest reviews of one tree', async () => {
-		const row = { id: '1', rating: 4.5, note: null, created_at: '2026-11-10T09:00:00+00:00' };
-		const r = await read('/api/reviews?tree_id=a%26b%3Dc', () => json([row]));
-		expect(r.body).toEqual([{ id: '1', rating: 4.5, note: null, at: row.created_at }]);
-		expect(Object.fromEntries(r.toDb[0].url.searchParams)).toMatchObject({
+	it('gives the average of one tree and its 20 newest written reviews', async () => {
+		const row = { id: '1', rating: 4.5, note: 'Boa', created_at: '2026-11-10T09:00:00+00:00' };
+		const r = await read('/api/reviews?tree_id=a%26b%3Dc', (url) =>
+			json(url.pathname.endsWith('tree_ratings') ? [{ average: 4.2, count: 5 }] : [row])
+		);
+		expect(r.body).toEqual({
+			rating: { average: 4.2, count: 5 },
+			reviews: [{ id: '1', rating: 4.5, note: 'Boa', at: row.created_at }]
+		});
+		const average = r.toDb.find((c) => c.url.pathname === '/rest/v1/tree_ratings')!;
+		expect(Object.fromEntries(average.url.searchParams)).toEqual({ select: 'average,count', tree_id: 'eq.a&b=c' });
+		const written = r.toDb.find((c) => c.url.pathname === '/rest/v1/submissions')!;
+		expect(Object.fromEntries(written.url.searchParams)).toMatchObject({
 			type: 'eq.tree_review',
+			note: 'not.is.null',
 			tree_id: 'eq.a&b=c',
 			order: 'created_at.desc',
 			limit: '20'
 		});
+	});
+
+	it('gives no average for a tree nobody rated', async () => {
+		expect((await read('/api/reviews?tree_id=a', () => json([]))).body).toEqual({ rating: null, reviews: [] });
 	});
 
 	it('reads with the public key, so the database only gives approved items', async () => {
@@ -258,7 +273,8 @@ describe('reading', () => {
 		const stored = new Map<string, Response>();
 		const cache = {
 			match: async (key: string) => stored.get(key)?.clone(),
-			put: async (key: string, res: Response) => void stored.set(key, res)
+			put: async (key: string, res: Response) => void stored.set(key, res),
+			delete: async (key: string) => stored.delete(key)
 		};
 		const w = world();
 		const ask = async (path: string) => {
@@ -278,7 +294,16 @@ describe('reading', () => {
 		await ask('/api/reviews?tree_id=a');
 		await ask('/api/reviews?tree_id=b');
 		await ask('/api/reviews?tree_id=a&x=1');
-		expect(w.toDb).toHaveLength(4);
+		expect(w.toDb).toHaveLength(6); // two questions for each tree
+
+		// Someone who rates a tree sees it count; other trees stay as they were.
+		const review = { ...ripe, type: 'tree_review', tree_id: 'a', rating: 4, token: 't' };
+		await handle(post(review), env, { fetchFn: w.fetchFn, now: NOW, cache });
+		expect(w.toDb).toHaveLength(7);
+		await ask('/api/reviews?tree_id=b');
+		expect(w.toDb).toHaveLength(7);
+		await ask('/api/reviews?tree_id=a');
+		expect(w.toDb).toHaveLength(9);
 	});
 });
 

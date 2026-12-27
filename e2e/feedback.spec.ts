@@ -315,6 +315,46 @@ test.describe('reviews', () => {
 		expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 	});
 
+	test('stars count straight away, and one just sent shows on coming back', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		const id = await firstOlive(page);
+		const db = await fakeApi(page, {
+			rows: [review(id, '1', { rating: 4.5 }), review(id, '2', { rating: 4, note: 'Por aprovar', waiting: true })]
+		});
+		await openTree(page);
+		const average = page.getByTestId('average');
+		await expect(average).toHaveText('Média: 4,3 em 5 (2 notas)');
+		await expect(average).toBeInViewport({ ratio: 1 });
+		await expect(page.getByTestId('tree-sheet')).not.toContainText('Por aprovar');
+		await expect(page.getByTestId('reviews')).toHaveCount(0);
+		await tapStar(page, 'rate-stars', 1);
+		await page.getByTestId('send-submit').click();
+		await expect(page.getByTestId('send-result')).toContainText('Obrigado');
+		db.rows.push(review(id, '3', { rating: 1 }));
+		await page.getByTestId('send-back').click();
+		await expect(average).toHaveText('Média: 3,2 em 5 (3 notas)');
+	});
+
+	test('one rating is not plural, and another tree does not keep it', async ({ page }) => {
+		await page.setViewportSize({ width: 1200, height: 800 });
+		await fakeApi(page, { rows: [review(await firstOlive(page), '1', { rating: 3 })] });
+		await openTree(page);
+		await expect(page.getByTestId('average')).toHaveText('Média: 3 em 5 (1 nota)');
+		await page.getByTestId('nearby-toggle').click();
+		await page.getByTestId('nearby-row').first().click();
+		await expect(page.getByTestId('average')).toHaveCount(0);
+	});
+
+	test('says when this tree was already rated today', async ({ page }) => {
+		await fakeApi(page, { post: { status: 409, body: { error: 'already_rated' } } });
+		await openTree(page);
+		await tapStar(page, 'rate-stars', 4);
+		await page.getByTestId('send-submit').click();
+		await expect(page.getByTestId('send-result')).toHaveText(
+			'Hoje já recebemos uma nota para esta árvore desta ligação. Pode dar outra amanhã.'
+		);
+	});
+
 	test('says nothing when there are none or they fail to load', async ({ page }) => {
 		const db = await fakeApi(page);
 		await openTree(page);
@@ -326,6 +366,7 @@ test.describe('reviews', () => {
 		await openTree(page);
 		await page.waitForTimeout(300);
 		await expect(page.getByTestId('reviews')).toHaveCount(0);
+		await expect(page.getByTestId('average')).toHaveCount(0);
 		expect(errors).toEqual([]);
 	});
 

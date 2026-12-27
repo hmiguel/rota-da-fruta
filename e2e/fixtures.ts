@@ -36,8 +36,15 @@ export async function fakeApi(
 		const newest = [...db.rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
 		if (url.pathname === '/api/reviews') {
 			const mine = newest.filter((r) => r.type === 'tree_review' && r.tree_id === url.searchParams.get('tree_id'));
+			const sum = mine.reduce((n, r) => n + (r.rating as number), 0);
 			return route.fulfill({
-				json: mine.map(({ id, rating, note, created_at }) => ({ id, rating, note, at: created_at }))
+				json: {
+					rating: mine.length ? { average: Math.round((sum / mine.length) * 10) / 10, count: mine.length } : null,
+					// `waiting`: a note nobody approved yet. The API gives its stars, never the note.
+					reviews: mine
+						.filter((r) => r.note && !r.waiting)
+						.map(({ id, rating, note, created_at }) => ({ id, rating, note, at: created_at }))
+				}
 			});
 		}
 		const conditions = newest.filter((r) => r.type === 'ripe' || r.type === 'picked');
