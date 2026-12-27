@@ -159,6 +159,8 @@
 	"review.note": "What is this tree like? (optional)",
 	"review.title": "Visits and reviews",
 	"review.none": "No visits this season yet.",
+	"review.load_error": "The visits could not be loaded.",
+	"review.retry": "Try again",
 	"review.older": "Earlier seasons ({n})",
 	"review.anonymous": "Anonymous user",
 	"feedback.kind": "What is it about?",

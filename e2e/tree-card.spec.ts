@@ -224,3 +224,32 @@ test('directions look like the other buttons and say they open another site', as
 		});
 	expect(await look('directions')).toEqual(await look('share'));
 });
+
+test('visits that fail to load are tried again, then say so with a button', async ({ page }) => {
+	await fakeApi(page);
+	let asked = 0;
+	let broken = true;
+	await page.route('**/api/reviews?*', (route) => {
+		asked++;
+		return broken ? route.abort() : route.fallback();
+	});
+	await open(page);
+	const retry = page.getByTestId('reviews-retry');
+	await expect(retry).toBeVisible();
+	expect(asked).toBe(2);
+	await expect(page.getByTestId('tree-sheet')).toContainText('Não foi possível carregar as visitas.');
+	expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	broken = false;
+	await retry.click();
+	await expect(page.getByTestId('no-reviews')).toBeVisible();
+	await expect(retry).toHaveCount(0);
+});
+
+test('one lost request for the visits goes unnoticed', async ({ page }) => {
+	await fakeApi(page);
+	let asked = 0;
+	await page.route('**/api/reviews?*', (route) => (asked++ ? route.fallback() : route.abort()));
+	await open(page);
+	await expect(page.getByTestId('no-reviews')).toBeVisible();
+	await expect(page.getByTestId('reviews-retry')).toHaveCount(0);
+});

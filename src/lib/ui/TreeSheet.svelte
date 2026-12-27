@@ -38,11 +38,15 @@
 	let tall = $state(false);
 
 	const treeId = $derived(tree.properties.id);
-	/** Null while loading, or if it fails: then nothing shows. */
+	/** Null while loading, or if it fails. */
 	let ratings = $state<TreeRatings | null>(null);
+	let failed = $state(false);
+	/** Goes up to ask again. */
+	let attempt = $state(0);
 	$effect.pre(() => {
 		void treeId;
 		ratings = null;
+		failed = false;
 		tall = false;
 		sheet?.scrollTo(0, 0);
 	});
@@ -52,13 +56,24 @@
 	// Again after a form closes, so a rating just sent shows.
 	$effect(() => {
 		if (!canSend || writing) return;
+		void attempt;
+		const id = treeId;
 		let late = false;
-		loadReviews(treeId).then(
-			(r) => {
-				if (!late) ratings = r;
-			},
-			() => {}
-		);
+		failed = false;
+		// Phones lose a request now and then: ask twice before saying so.
+		loadReviews(id)
+			.catch(async () => {
+				await new Promise((done) => setTimeout(done, 1500));
+				if (!late) return loadReviews(id);
+			})
+			.then(
+				(r) => {
+					if (!late && r) ratings = r;
+				},
+				() => {
+					if (!late) failed = true;
+				}
+			);
 		return () => (late = true);
 	});
 
@@ -176,9 +191,18 @@
 	{#if canSend}
 		{#key tree.properties.id}
 			<TreeActions {tree} bind:open={writing} bind:reviewing bind:this={actions} />
-			{#if ratings}<div hidden={writing}>
+			<div hidden={writing}>
+				{#if ratings}
 					<TreeReviews entries={ratings.entries} species={sp} region={regionOf(tree.geometry.coordinates)} {now} />
-				</div>{/if}
+				{:else if failed}
+					<p class="failed" role="status">
+						{t('review.load_error')}
+						<button class="btn" type="button" data-testid="reviews-retry" onclick={() => attempt++}
+							>{t('review.retry')}</button
+						>
+					</p>
+				{/if}
+			</div>
 		{/key}
 	{/if}
 </div>
@@ -312,6 +336,14 @@
 	h3 span {
 		color: var(--pencil);
 		font-size: 0.95rem;
+	}
+	.failed {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 10px;
+		margin: 14px 0 0;
+		color: var(--pencil);
 	}
 	.visits {
 		margin: 24px 0 0;

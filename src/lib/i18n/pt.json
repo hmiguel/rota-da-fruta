@@ -159,6 +159,8 @@
 	"review.note": "Como é esta árvore? (opcional)",
 	"review.title": "Visitas e opiniões",
 	"review.none": "Ainda sem visitas nesta época.",
+	"review.load_error": "Não foi possível carregar as visitas.",
+	"review.retry": "Tentar de novo",
 	"review.older": "Épocas anteriores ({n})",
 	"review.anonymous": "Utilizador anónimo",
 	"feedback.kind": "O que nos quer dizer?",
