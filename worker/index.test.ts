@@ -52,6 +52,11 @@ describe('wrangler.jsonc', () => {
 		expect(config.previews).toEqual({});
 	});
 
+	it('serves the real domain, and previews never do', () => {
+		expect(config.routes).toEqual([{ pattern: 'rotadafruta.org', custom_domain: true }]);
+		expect(config.previews).not.toHaveProperty('routes');
+	});
+
 	it('keeps settings made in the dashboard when it deploys', () => {
 		expect(config.keep_vars).toBe(true);
 	});
