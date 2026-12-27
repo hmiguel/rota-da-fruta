@@ -409,30 +409,49 @@ describe('saved queries in the README', () => {
 	});
 });
 
-describe('the lock of the review board job', () => {
-	const take = async () => (await db.query<{ got: boolean }>('select public.take_board_lock() as got')).rows[0].got;
+describe('claiming items for the review board', () => {
+	const claim = (n = 10) =>
+		asApi(async () =>
+			(await db.query<{ note: string }>(`select * from public.claim_for_board(${n})`)).rows.map((r) => r.note)
+		);
+	const waiting = (note: string, minutes: number) =>
+		add(db, { ...VALID.idea, note, created_at: new Date(Date.now() - minutes * 60_000).toISOString() });
 
-	it('goes to one run at a time, until it is freed or 5 minutes pass', async () => {
-		await asApi(async () => {
-			expect(await take()).toBe(true);
-			expect(await take()).toBe(false);
-			await db.query('select public.release_board_lock()');
-			expect(await take()).toBe(true);
-		});
+	it('gives the oldest first, and each to one run only', async () => {
+		for (const [note, age] of [
+			['new', 1],
+			['oldest', 3],
+			['old', 2]
+		] as const)
+			await waiting(note, age);
+		expect((await claim(2)).sort()).toEqual(['old', 'oldest']);
+		expect(await claim(2)).toEqual(['new']);
+		expect(await claim(2)).toEqual([]);
+	});
+
+	it('gives an item again after 5 minutes, if it still has no card', async () => {
+		await waiting('a', 1);
+		await claim();
 		const [{ left }] = await rows<{ left: number }>(
-			'select extract(epoch from locked_until - now())::int as left from public.board_lock'
+			'select extract(epoch from claimed_until - now())::int as left from public.submissions'
 		);
 		expect(left).toBeGreaterThan(290);
 		expect(left).toBeLessThanOrEqual(300);
-		await db.exec("update public.board_lock set locked_until = now() - interval '1 second'");
-		expect(await asApi(take)).toBe(true);
+		await db.exec("update public.submissions set claimed_until = now() - interval '1 second'");
+		expect(await claim()).toEqual(['a']);
+		await db.exec("update public.submissions set claimed_until = null, status = 'tracked', external_ref = 'FRUTA-1'");
+		expect(await claim()).toEqual([]);
+	});
+
+	it('leaves out what is already decided, such as stars without a note', async () => {
+		await add(db, VALID.tree_review);
+		expect(await claim()).toEqual([]);
 	});
 
 	it('is out of reach for visitors', async () => {
 		await asVisitor(db, async () => {
-			await refused(take(), DENIED);
-			await refused(db.query('select public.release_board_lock()'), DENIED);
-			await refused(db.query('select * from public.board_lock'), DENIED);
+			await refused(db.query('select * from public.claim_for_board(1)'), DENIED);
+			await refused(db.query('select claimed_until from public.submissions'), DENIED);
 		});
 	});
 });

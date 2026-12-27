@@ -17,7 +17,7 @@ How the Jira board for reviewing what people send works. The job is `worker/boar
    | `JIRA_EMAIL` | The email of the account that made the token   |
    | `JIRA_TOKEN` | The token                                      |
 
-The job does nothing until all three are there. If a run fails, the Worker's logs say why, without what people wrote. Items wait in the database, and it tries again within about 5 minutes.
+The job does nothing until all three are there. If a run fails, the Worker's logs say why, without what people wrote. Items wait in the database, and it tries each one again after 5 minutes.
 
 ## Columns
 

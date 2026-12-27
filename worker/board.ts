@@ -29,7 +29,7 @@ const COLUMNS: Record<string, string> = {
 /** Cloudflare's free plan allows 50 requests a run; a new card takes two. */
 const NEW_PER_RUN = 10;
 const MAX_PAGES = 5;
-/** With at most 50 requests, a run always ends before its 5 minute lock does. */
+/** With at most 50 requests, a run always ends before its claims do (5 minutes). */
 const TIMEOUT_MS = 5_000;
 
 interface Item {
@@ -55,8 +55,8 @@ interface Card {
 }
 
 interface Services {
-	/** One run at a time. Taking it gives false when another run has it. */
-	lock(action: 'take' | 'release'): Promise<boolean>;
+	/** Takes items that need a card; other runs don't get them for 5 minutes. */
+	claim(howMany: number): Promise<Item[]>;
 	db<T>(params: Record<string, string>, change?: Record<string, unknown>): Promise<T[]>;
 	jira<T>(path: string, body: unknown): Promise<T>;
 }
@@ -76,14 +76,11 @@ export async function syncBoard(env: BoardEnv, { fetchFn = fetch }: { fetchFn?: 
 	if (missing.length) throw new Error(`missing settings: ${missing.join(', ')}`);
 
 	const services = connect(env, fetchFn);
-	if (!(await services.lock('take'))) return;
 	const failures: unknown[] = [];
 	// One failing must not stop the other.
 	for (const step of [() => copyDecisions(services), () => makeCards(services, env)])
 		await step().catch((e) => failures.push(e));
-	// After a failure the lock is left to expire, so a service in trouble isn't asked every minute.
 	if (failures.length) throw failures[0];
-	await services.lock('release');
 }
 
 function connect(env: BoardEnv, fetchFn: typeof fetch): Services {
@@ -101,13 +98,11 @@ function connect(env: BoardEnv, fetchFn: typeof fetch): Services {
 	const supabase = `${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1`;
 	const headers = { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' };
 	return {
-		async lock(action) {
-			const res = await ask('Supabase', `${supabase}/rpc/${action}_board_lock`, {
-				method: 'POST',
-				headers,
-				body: '{}'
-			});
-			return action === 'release' || (await res.json()) === true;
+		async claim(howMany) {
+			const params = new URLSearchParams({ select: ITEM_FIELDS, order: 'created_at.asc' });
+			const body = JSON.stringify({ how_many: howMany });
+			const res = await ask('Supabase', `${supabase}/rpc/claim_for_board?${params}`, { method: 'POST', headers, body });
+			return (await res.json()) as Item[];
 		},
 		async db<T>(params: Record<string, string>, change?: Record<string, unknown>) {
 			const url = `${supabase}/submissions?${new URLSearchParams(params)}`;
@@ -208,14 +203,8 @@ async function copyDecisions(services: Services): Promise<void> {
 // From the database to the board
 
 async function makeCards(services: Services, env: BoardEnv): Promise<void> {
-	const { db, jira } = services;
-	const items = await db<Item>({
-		select: ITEM_FIELDS,
-		status: 'eq.pending',
-		external_ref: 'is.null',
-		order: 'created_at.asc',
-		limit: String(NEW_PER_RUN)
-	});
+	const { claim, db, jira } = services;
+	const items = await claim(NEW_PER_RUN);
 	if (!items.length) return;
 
 	// A card made earlier whose key was never saved.
