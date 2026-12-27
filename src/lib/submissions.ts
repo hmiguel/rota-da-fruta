@@ -70,7 +70,8 @@ export async function sendItem(item: NewItem, token: string, lang: Lang, fetchFn
 }
 
 async function load<T>(path: string, fetchFn: typeof fetch): Promise<T> {
-	const res = await fetchFn(path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+	// Going back to a page or restoring a tab would otherwise reuse a saved answer, even one from before an update.
+	const res = await fetchFn(path, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
 	if (!res.ok) throw new Error(String(res.status));
 	return (await res.json()) as T;
 }

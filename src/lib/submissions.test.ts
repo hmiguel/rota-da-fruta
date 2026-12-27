@@ -81,3 +81,15 @@ test('loadReviews asks for one tree', async () => {
 	expect(calls[0].url).toBe('/api/reviews?tree_id=a%26b%3Dc');
 	await expect(loadReviews('a', fake(() => json({}, 502)).fetchFn)).rejects.toThrow();
 });
+
+test('reads never use an answer the browser saved: it may be old, or from before an update', async () => {
+	const asked: (RequestCache | undefined)[] = [];
+	const answer = { latest: [], warnings: [], rating: null, entries: [] };
+	const fetchFn = (async (_: RequestInfo | URL, init?: RequestInit) => {
+		asked.push(init?.cache);
+		return Response.json(answer);
+	}) as typeof fetch;
+	await loadReports(fetchFn);
+	await loadReviews('a', fetchFn);
+	expect(asked).toEqual(['no-store', 'no-store']);
+});
