@@ -4,6 +4,8 @@
 	"name": "rota-da-fruta",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-12-01",
+	// Without this, a deploy deletes dashboard settings that aren't saved as secrets.
+	"keep_vars": true,
 	"assets": {
 		"directory": "./build",
 		"binding": "ASSETS",

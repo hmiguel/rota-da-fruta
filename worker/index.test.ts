@@ -52,6 +52,16 @@ describe('wrangler.jsonc', () => {
 		expect(config.previews).toEqual({});
 	});
 
+	it('keeps settings made in the dashboard when it deploys', () => {
+		expect(config.keep_vars).toBe(true);
+	});
+
+	it('never has "not found" answers kept for long: Workers applies these rules to them too', () => {
+		const headers = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8');
+		expect(headers).toContain('nosniff');
+		expect(headers).not.toMatch(/^\s*Cache-Control/im);
+	});
+
 	it('never precaches _headers, which Cloudflare does not serve', () => {
 		const sw = readFileSync(new URL('../src/service-worker.ts', import.meta.url), 'utf8');
 		expect(sw).toContain("f !== '/_headers'");
