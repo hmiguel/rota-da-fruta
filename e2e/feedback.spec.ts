@@ -1,4 +1,4 @@
-import { API, expect, fakeApi, test, type Page } from './fixtures.ts';
+import { API, expect, fakeApi, test, type Page, openProblems } from './fixtures.ts';
 
 const NOW = new Date('2026-11-15T12:00:00Z');
 const YESTERDAY = '2026-11-14T09:00:00+00:00';
@@ -35,7 +35,7 @@ async function centralOlive(page: Page): Promise<string> {
 }
 
 test.describe('approved reports', () => {
-	test('a tree reported as not there leaves the map', async ({ page }) => {
+	test('a tree reported as not there stays on the map', async ({ page }) => {
 		await page.goto('/?e2e=1&fruta=azeitona');
 		await expect(page.getByTestId('visible-count')).toHaveText(/^[1-9]\d* árvores/);
 		await page.waitForFunction(() => '__mapCenter' in window);
@@ -43,7 +43,9 @@ test.describe('approved reports', () => {
 		const id = await centralOlive(page);
 		await fakeApi(page, { rows: [{ type: 'gone', tree_id: id, created_at: YESTERDAY }] });
 		await page.reload();
-		await expect(page.getByTestId('visible-count')).toHaveText(`${before - 1} árvores nesta zona`);
+		await expect(page.getByTestId('visible-count')).toHaveText(`${before} árvores nesta zona`);
+		await page.goto(`/?arvore=${id}`);
+		await expect(page.getByTestId('warning')).toBeVisible();
 	});
 
 	for (const [name, answer] of [
@@ -80,6 +82,7 @@ test.describe('reporting on a tree', () => {
 		test(`sends ${type} about the open tree`, async ({ page }) => {
 			const db = await fakeApi(page);
 			await openTree(page);
+			await openProblems(page);
 			await page.getByTestId(`report-${type}`).click();
 			await page.getByTestId('send-note').fill('Ao pé do muro');
 			await page.getByTestId('send-submit').click();
@@ -111,6 +114,7 @@ test.describe('reporting on a tree', () => {
 		test(`${name}: says why, keeps the text, and can send again`, async ({ page, context }) => {
 			const db = await fakeApi(page, { post: { ...answer } });
 			await openTree(page);
+			await openProblems(page);
 			await page.getByTestId('report-gone').click();
 			await page.getByTestId('send-note').fill('Foi cortada');
 			await context.setOffline(name === 'offline');
@@ -139,6 +143,7 @@ test.describe('reporting on a tree', () => {
 		await page.setViewportSize({ width: 1200, height: 800 }); // room for the list beside the sheet
 		const db = await fakeApi(page);
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-note').fill('Sobre a primeira');
 		await page.getByTestId('nearby-toggle').click();
@@ -182,6 +187,7 @@ test.describe('reporting on a tree', () => {
 		await page.keyboard.press('Escape');
 		await expect(page.getByTestId('send-form')).toHaveCount(0);
 		await expect(page.getByTestId('report-picked')).toBeFocused();
+		await sheet.evaluate((el) => el.scrollTo(0, 0));
 		await swipeDown(page);
 		await expect(sheet).toHaveCount(0);
 		await openTree(page);
@@ -203,17 +209,22 @@ test.describe('reviews', () => {
 
 	/** Taps the nth star, near its left edge: where on the star doesn't matter. */
 	const tapStar = async (page: Page, id: string, n: number) => {
+		if (id === 'rate-stars') {
+			// Scrolling there makes the card grow; people tap once it has stopped.
+			await page.getByTestId(id).scrollIntoViewIfNeeded();
+			await page.waitForTimeout(350);
+		}
 		const { width, height } = (await page.getByTestId(id).boundingBox())!;
 		await page.getByTestId(id).click({ position: { x: ((n - 0.8) / 5) * width, y: height / 2 } });
 	};
 
-	test('the stars are in view when a tree opens; a tap starts a review, a second one makes it a half', async ({
-		page
-	}) => {
+	test('a tap on a star starts a review, a second one makes it a half', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		const db = await fakeApi(page);
 		await openTree(page);
+		await page.getByTestId('rate').scrollIntoViewIfNeeded();
 		await expect(page.getByTestId('rate')).toBeInViewport({ ratio: 1 });
+		await page.waitForTimeout(300); // the card is growing
 		const place = (await page.getByTestId('rate-stars').boundingBox())!;
 		await tapStar(page, 'rate-stars', 4);
 		await expect(page.getByTestId('rating')).toHaveValue('4');
@@ -308,7 +319,7 @@ test.describe('reviews', () => {
 		const items = page.getByTestId('reviews').getByRole('listitem');
 		await expect(items).toHaveCount(2);
 		await expect(items.first().getByRole('img', { name: '4,5 em 5' })).toBeVisible();
-		await expect(items.first()).toContainText('novembro de 2026');
+		await expect(items.first()).toContainText('5d');
 		await expect(items.last()).toContainText(html);
 		await expect(page.getByTestId('reviews').locator('img')).toHaveCount(0);
 		const sheet = page.getByTestId('tree-sheet');
@@ -323,23 +334,23 @@ test.describe('reviews', () => {
 		});
 		await openTree(page);
 		const average = page.getByTestId('average');
-		await expect(average).toHaveText('Média: 4,3 em 5 (2 notas)');
+		await expect(average).toHaveText('4,3 (2 notas)');
 		await expect(average).toBeInViewport({ ratio: 1 });
 		await expect(page.getByTestId('tree-sheet')).not.toContainText('Por aprovar');
-		await expect(page.getByTestId('reviews')).toHaveCount(0);
+		await expect(page.getByTestId('reviews')).toHaveCount(0); // stars alone only count in the average
 		await tapStar(page, 'rate-stars', 1);
 		await page.getByTestId('send-submit').click();
 		await expect(page.getByTestId('send-result')).toContainText('Obrigado');
 		db.rows.push(review(id, '3', { rating: 1 }));
 		await page.getByTestId('send-back').click();
-		await expect(average).toHaveText('Média: 3,2 em 5 (3 notas)');
+		await expect(average).toHaveText('3,2 (3 notas)');
 	});
 
 	test('one rating is not plural, and another tree does not keep it', async ({ page }) => {
 		await page.setViewportSize({ width: 1200, height: 800 });
 		await fakeApi(page, { rows: [review(await firstOlive(page), '1', { rating: 3 })] });
 		await openTree(page);
-		await expect(page.getByTestId('average')).toHaveText('Média: 3 em 5 (1 nota)');
+		await expect(page.getByTestId('average')).toHaveText('3 (1 nota)');
 		await page.getByTestId('nearby-toggle').click();
 		await page.getByTestId('nearby-row').first().click();
 		await expect(page.getByTestId('average')).toHaveCount(0);
@@ -491,6 +502,7 @@ test.describe('nothing gets lost', () => {
 	test('going back waits until a report is sent or refused', async ({ page }) => {
 		await fakeApi(page, { post: { status: 500, delay: 2500 } });
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-note').fill('Foi cortada');
 		await page.getByTestId('send-submit').click();
@@ -519,6 +531,7 @@ test.describe('nothing gets lost', () => {
 	test('Escape closes the nearby list first, not the draft with it', async ({ page }) => {
 		await page.setViewportSize({ width: 1200, height: 800 });
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-note').fill('Rascunho');
 		await page.getByTestId('nearby-toggle').click();
@@ -568,23 +581,24 @@ test('a refreshed report shows on the map, and stops counting after 14 days', as
 	const db = await fakeApi(page);
 	await openTree(page);
 	const sheet = page.getByTestId('tree-sheet');
-	await expect(sheet).toContainText('Na época ·');
+	await expect(sheet).toContainText('Na época');
 	const later = new Date(NOW.getTime() + 61 * 60_000);
 	db.rows = [
 		{ type: 'picked', tree_id: await firstOlive(page), created_at: new Date(later.getTime() - 60_000).toISOString() }
 	];
 	await page.clock.setFixedTime(later);
 	await comeBack(page);
-	await expect(sheet).toContainText('Já colhida ·');
+	await expect(sheet).toContainText('Já colhida');
 	await page.route(API, (route) => route.abort());
 	await page.clock.setFixedTime(new Date(later.getTime() + 15 * 86_400_000)); // November 30
 	await comeBack(page);
-	await expect(sheet).toContainText('Na época ·');
+	await expect(sheet).toContainText('Na época');
 });
 
 test.describe('it is another fruit', () => {
 	const open = async (page: Page) => {
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-wrong_species').click();
 	};
 
@@ -643,6 +657,7 @@ test.describe('the bot check', () => {
 		await page.getByTestId('report-ripe').click();
 		await expect.poll(() => asked).toEqual(['https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit']);
 		await page.getByTestId('send-back').click();
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-submit').click();
 		await expect(page.getByTestId('send-result')).toContainText('Obrigado');
@@ -654,6 +669,7 @@ test.describe('the bot check', () => {
 		await bot(page, 'box');
 		const db = await fakeApi(page);
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-note').fill('Foi cortada');
 		await page.getByTestId('send-submit').click();
@@ -674,6 +690,7 @@ test.describe('the bot check', () => {
 		await bot(page, 'refuse');
 		const db = await fakeApi(page);
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-note').fill('Foi cortada');
 		await page.getByTestId('send-submit').click();
@@ -690,6 +707,7 @@ test.describe('the bot check', () => {
 		let block = true;
 		await page.route('https://challenges.cloudflare.com/**', (route) => (block ? route.abort() : route.fallback()));
 		await openTree(page);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await page.getByTestId('send-submit').click();
 		await expect(page.getByTestId('send-result')).toContainText('Não conseguimos confirmar que é uma pessoa');

@@ -39,7 +39,7 @@ The job does nothing until all three are there. If a run fails, the Worker's log
 
 The stars of a written review count from the start, whatever the column, until it's Rejected or Done. Only the note waits.
 
-**Moving an approved card to Done takes it off the site.** A review disappears, stars included, and a tree reported as gone comes back on the map. Leave these cards in Approved, and move one to Done only to undo its effect, or when the council's data no longer has the tree.
+**Moving an approved card to Done takes it off the site.** A review disappears, stars included, and so does the warning on a tree reported as gone. Trees themselves never leave the map: they're the councils' data. Leave these cards in Approved, and move one to Done only to undo its effect, or when the council's data no longer has the tree.
 
 Approved keeps growing, so hide older cards from the board without changing their status.
 

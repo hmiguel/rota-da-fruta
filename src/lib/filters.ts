@@ -11,6 +11,8 @@ import type { Region, Species, Status } from './types.ts';
 export interface Filters {
 	species: string[];
 	onlyPickable: boolean;
+	/** Fruits switched off in settings. One chosen by name still shows. */
+	hidden?: string[];
 }
 
 export interface SpeciesCount {
@@ -21,7 +23,7 @@ export interface SpeciesCount {
 export const DEFAULT_FILTERS: Filters = { species: [], onlyPickable: true };
 
 export function matchesFilter(props: { species: string; pickable: boolean }, f: Filters): boolean {
-	if (f.species.length && !f.species.includes(props.species)) return false;
+	if (f.species.length ? !f.species.includes(props.species) : f.hidden?.includes(props.species)) return false;
 	return props.pickable || !f.onlyPickable;
 }
 
@@ -37,7 +39,7 @@ export function summarize(features: Feature<Point, EnrichedProps>[], bounds: BBo
 	let visible = 0;
 	const per = new Map<string, number>();
 	const ripe = new Set<string>();
-	const seasonOnly = { ...f, species: [] };
+	const seasonOnly = { ...f, species: [], hidden: f.hidden?.filter((id) => !f.species.includes(id)) };
 	for (const feat of features) {
 		if (!inBBox(feat.geometry.coordinates, bounds)) continue;
 		if (!matchesFilter(feat.properties, seasonOnly)) continue;
@@ -94,13 +96,14 @@ export function filtersFromQuery(search: string, lang: Lang): Filters | null {
 
 const KEY = 'fruta-filtros';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
+const isFruit = (id: unknown): id is string => EDIBLE.some((s) => s.id === id);
 
 export function readSaved(store: Store): Filters | null {
 	try {
 		const v = JSON.parse(store.getItem(KEY) ?? 'null');
 		if (!v || !Array.isArray(v.species)) return null;
 		return {
-			species: v.species.filter((id: unknown) => typeof id === 'string' && EDIBLE.some((s) => s.id === id)),
+			species: v.species.filter(isFruit),
 			onlyPickable: v.onlyPickable !== false
 		};
 	} catch {
@@ -113,6 +116,25 @@ export function writeSaved(f: Filters, store: Store): void {
 		store.setItem(KEY, JSON.stringify(f));
 	} catch {
 		// Private mode or blocked storage: the filters just won't be remembered.
+	}
+}
+
+const HIDDEN_KEY = 'fruta-escondidas';
+
+export function readHidden(store: Store): string[] {
+	try {
+		const v = JSON.parse(store.getItem(HIDDEN_KEY) ?? 'null');
+		return Array.isArray(v) ? v.filter(isFruit) : [];
+	} catch {
+		return [];
+	}
+}
+
+export function writeHidden(ids: string[], store: Store): void {
+	try {
+		store.setItem(HIDDEN_KEY, JSON.stringify(ids));
+	} catch {
+		// Same as above: hidden until the page closes.
 	}
 }
 

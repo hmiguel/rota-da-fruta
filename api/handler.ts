@@ -95,7 +95,7 @@ async function route(request: Request, env: Env, extras: Extras): Promise<Respon
 			return send(request, url, env, extras);
 		case '/api/reports':
 			only('GET');
-			return cached(`${url.origin}/api/reports`, extras, () => reports(env, extras));
+			return cached(`${url.origin}/api/reports?v=2`, extras, () => reports(env, extras));
 		case '/api/reviews': {
 			only('GET');
 			const tree = url.searchParams.get('tree_id') ?? '';
@@ -222,15 +222,17 @@ const load = <T>(env: Env, params: Record<string, string>, extras: Extras) =>
 
 async function reports(env: Env, extras: Extras) {
 	const since = new Date((extras.now ?? new Date()).getTime() - REPORT_TTL_DAYS * 86_400_000).toISOString();
-	const [conditions, hide] = await Promise.all([
-		load<{ tree_id: string; type: 'ripe' | 'picked'; created_at: string }>(
+	type Row<T> = { tree_id: string; type: T; created_at: string };
+	const select = 'tree_id,type,created_at';
+	const [conditions, problems] = await Promise.all([
+		load<Row<'ripe' | 'picked'>>(
 			env,
-			{ select: 'tree_id,type,created_at', type: 'in.(ripe,picked)', created_at: `gte.${since}`, limit: '1000' },
+			{ select, type: 'in.(ripe,picked)', created_at: `gte.${since}`, limit: '1000' },
 			extras
 		),
-		load<{ tree_id: string }>(
+		load<Row<'gone' | 'wrong_species' | 'not_public'>>(
 			env,
-			{ select: 'tree_id', type: 'in.(gone,wrong_species,not_public)', limit: '1000' },
+			{ select, type: 'in.(gone,wrong_species,not_public)', limit: '1000' },
 			extras
 		)
 	]);
@@ -240,24 +242,33 @@ async function reports(env: Env, extras: Extras) {
 		if (!known || Date.parse(created_at) > Date.parse(known.at))
 			latest.set(tree_id, { tree_id, kind: type, at: created_at });
 	}
-	return { latest: [...latest.values()], hidden: [...new Set(hide.map((r) => r.tree_id))] };
+	const warnings = problems
+		.filter((p, i) => problems.findIndex((o) => o.tree_id === p.tree_id) === i)
+		.map(({ tree_id, type, created_at }) => ({ tree_id, kind: type, at: created_at }));
+	return { latest: [...latest.values()], warnings };
 }
 
 /** `v` changes with the shape of the answer, so a new version of the site never gets an old one. */
-const reviewsKey = (url: URL, tree: string) => `${url.origin}/api/reviews?v=2&tree_id=${encodeURIComponent(tree)}`;
+const reviewsKey = (url: URL, tree: string) => `${url.origin}/api/reviews?v=5&tree_id=${encodeURIComponent(tree)}`;
 
 /** Every rating counts in the average straight away; what people wrote shows once approved. */
 async function reviews(tree: string, env: Env, extras: Extras) {
 	const tree_id = `eq.${tree}`;
-	const [ratings, written] = await Promise.all([
+	const [ratings, entries] = await Promise.all([
 		read<{ average: number; count: number }>(env, 'tree_ratings', { select: 'average,count', tree_id }, extras),
-		load<{ id: string; rating: number; note: string; created_at: string }>(
+		load<{ id: string; type: string; rating: number | null; note: string | null; created_at: string }>(
 			env,
-			{ select: 'id,rating,note,created_at', type: 'eq.tree_review', note: 'not.is.null', tree_id, limit: '20' },
+			{
+				select: 'id,type,rating,note,created_at',
+				tree_id,
+				// Stars without a comment only count in the average.
+				or: '(type.neq.tree_review,note.not.is.null)',
+				limit: '20'
+			},
 			extras
 		)
 	]);
-	return { rating: ratings[0] ?? null, reviews: written.map(({ created_at, ...r }) => ({ ...r, at: created_at })) };
+	return { rating: ratings[0] ?? null, entries: entries.map(({ created_at, ...r }) => ({ ...r, at: created_at })) };
 }
 
 /** Kept by Cloudflare for a minute, but not by the browser: a reload shows what's there now. */

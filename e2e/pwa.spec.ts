@@ -35,7 +35,8 @@ test('about says where it is made and links to the code and to sponsoring', asyn
 	await page.getByTestId('menu-open').click();
 	await page.getByTestId('about-open').click();
 	const about = page.getByTestId('about');
-	await expect(about).toContainText('Feito na Europa');
+	// The last line, and in English in both languages, as on a label.
+	await expect(about.locator(':scope > :last-child')).toHaveText('Made in Europe');
 	await expect(about.getByTestId('repo')).toHaveAttribute('href', 'https://github.com/hmiguel/fruta-da-rua');
 	await expect(about.getByTestId('sponsor')).toHaveAttribute('href', 'https://github.com/sponsors/hmiguel');
 });

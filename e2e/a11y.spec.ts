@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, fakeApi, test, type Page } from './fixtures.ts';
+import { expect, fakeApi, test, type Page, openProblems } from './fixtures.ts';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -90,9 +90,11 @@ const openOlive = async (page: Page) => {
 test('axe: reporting on a tree', async ({ page }) => {
 	const db = await fakeApi(page, { post: { status: 500 } });
 	await openOlive(page);
+	await openProblems(page);
 	await page.getByTestId('report-gone').click();
 	await noViolations(page, 'report form');
 	await page.getByTestId('send-back').click();
+	await openProblems(page);
 	await page.getByTestId('report-wrong_species').click();
 	await noViolations(page, 'fruit list');
 	await page.getByTestId('fruit-search').fill('xyz');
@@ -148,10 +150,12 @@ for (const width of [360, 390]) {
 		const sideways = () => sheet.evaluate((el) => el.scrollWidth - el.clientWidth);
 		await fitsPhone(page, width, 'tree sheet');
 		expect(await sideways()).toBe(0);
+		await openProblems(page);
 		await page.getByTestId('report-gone').click();
 		await fitsPhone(page, width, 'report form');
 		expect(await sideways()).toBe(0);
 		await page.getByTestId('send-back').click();
+		await openProblems(page);
 		await page.getByTestId('report-wrong_species').click();
 		await fitsPhone(page, width, 'fruit list');
 		expect(await sideways()).toBe(0);

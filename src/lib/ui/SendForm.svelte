@@ -90,7 +90,7 @@
 
 {#snippet back()}
 	{#if onBack}
-		<button class="back" type="button" data-testid="send-back" onclick={onBack}>{t('send.back')}</button>
+		<button class="btn quiet" type="button" data-testid="send-back" onclick={onBack}>{t('send.back')}</button>
 	{/if}
 {/snippet}
 
@@ -138,11 +138,13 @@
 				{parts[0]}{#if parts.length > 1}<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>{parts[1]}{/if}
 			</p>
 		{/if}
-		<!-- Not `disabled` while sending: that would drop the keyboard focus. -->
-		<button class="submit" aria-disabled={sending} data-testid="send-submit"
-			>{t(sending ? 'send.sending' : 'send.submit')}</button
-		>
-		{@render back()}
+		<div class="actions">
+			<!-- Not `disabled` while sending: that would drop the keyboard focus. -->
+			<button class="btn main" aria-disabled={sending} data-testid="send-submit"
+				>{t(sending ? 'send.sending' : 'send.submit')}</button
+			>
+			{@render back()}
+		</div>
 	</form>
 {/if}
 
@@ -221,7 +223,7 @@
 		box-sizing: border-box;
 		width: 100%;
 		padding: 10px 12px;
-		border: 1.5px solid var(--pencil);
+		border: 1px solid var(--pencil);
 		border-radius: 10px 12px 10px 13px;
 		background: var(--paper);
 		color: var(--ink);
@@ -252,23 +254,8 @@
 	.problem a {
 		color: inherit;
 	}
-	.submit,
-	.back {
-		display: block;
-		width: 100%;
-		min-height: 48px;
-		border: 1.5px solid var(--ink);
-		border-radius: 12px 14px 12px 16px;
-		background: var(--wash);
-		color: var(--ink);
-		font-family: var(--font-hand);
-		font-size: 1.15rem;
-		font-weight: 700;
-	}
-	.back {
-		margin-top: 8px;
-		border-color: transparent;
-		background: none;
-		font-weight: 400;
+	.actions {
+		display: flex;
+		gap: 6px;
 	}
 </style>

@@ -45,7 +45,7 @@ Decide on the [review board](../docs/Board.md) once it's set up. Without it, ope
 | `rejected` | Spam, wrong or abusive                             | No      |
 | `archived` | Was valid, now finished                            | No      |
 
-- Approve or reject reports and reviews. Archive a `gone`, `wrong_species` or `not_public` report when the tree should be back on the map.
+- Approve or reject reports and reviews. Archive a `gone`, `wrong_species` or `not_public` report to take its warning off the tree.
 - Feedback (`idea`, `problem`, `other`) can't be approved. Archive it once it's dealt with, or reject it.
 - Stars without a note arrive as `approved`: there's nothing to check. Stars with a note count at once, but the note stays hidden until approved. To remove a fake rating, reject it.
 - Made a mistake? Set another status.

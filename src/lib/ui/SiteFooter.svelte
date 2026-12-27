@@ -3,7 +3,7 @@
 </script>
 
 <footer>
-	<p>{t('about.rules')}</p>
+	<p>{t('law.national')} {t('law.council')}</p>
 	<p>{t('about.credit')}</p>
 </footer>
 

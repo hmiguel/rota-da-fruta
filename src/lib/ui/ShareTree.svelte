@@ -33,34 +33,18 @@
 	}
 </script>
 
-<button type="button" data-testid="share" onclick={share}><Icon name="share" size={20} />{t('share.button')}</button>
+<button class="btn" type="button" data-testid="share" onclick={share}
+	><Icon name="share" size={18} />{t('share.button')}</button
+>
 <p role="status" data-testid="share-result">
 	{#if result === 'copied'}{t('share.copied')}{:else if result}{t('share.failed')} <span>{url}</span>{/if}
 </p>
 
 <style>
-	button {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		min-height: 48px;
-		padding: 10px;
-		border: 1.5px solid var(--ink);
-		border-radius: 14px 12px 16px 12px;
-		background: none;
-		color: var(--ink);
-		font-family: var(--font-hand);
-		font-size: 1.15rem;
-		font-weight: 700;
-		cursor: pointer;
-	}
 	p {
 		flex-basis: 100%;
 		margin: 0;
 		font-size: 0.95rem;
-		text-align: center;
 	}
 	span {
 		overflow-wrap: anywhere;

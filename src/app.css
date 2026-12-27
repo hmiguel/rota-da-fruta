@@ -69,3 +69,58 @@ button {
 	border-radius: 14px 18px 15px 16px;
 	box-shadow: 0 3px 10px rgb(58 50 38 / 0.14);
 }
+
+/* The one text button. It looks slim, but the area to tap is 44px high: the shape is drawn inside it. */
+.btn {
+	position: relative;
+	isolation: isolate;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 44px;
+	min-height: 44px;
+	padding: 0 12px;
+	border: 0;
+	background: none;
+	color: var(--ink);
+	font-family: var(--font-hand);
+	font-size: 1rem;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+}
+.btn::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 5px 0;
+	border: 1px solid rgb(58 50 38 / 0.4);
+	border-radius: 10px 12px 10px 11px;
+	transition: background-color 0.15s;
+}
+.btn:hover::before,
+.btn:active::before {
+	background: var(--paper);
+}
+/* For sending a form. */
+.btn.main {
+	padding: 0 18px;
+	font-weight: 700;
+}
+.btn.main::before {
+	background: var(--wash);
+}
+.btn.main:hover::before,
+.btn.main:active::before {
+	background: #c5d9b0;
+}
+.btn.quiet {
+	padding: 0 6px;
+}
+.btn.quiet::before {
+	border-color: transparent;
+}
+.btn:focus-visible {
+	outline-offset: 0;
+}

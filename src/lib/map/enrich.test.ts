@@ -2,6 +2,7 @@ import type { FeatureCollection, Point } from 'geojson';
 import { expect, test } from 'vitest';
 import { speciesById } from '../species.ts';
 import type { Report, TreeProps } from '../types.ts';
+import type { Warning } from '../submissions.ts';
 import { OUT_COLOR, enrich } from './enrich.ts';
 
 const tree = (id: string, species: string) => ({
@@ -39,9 +40,9 @@ test('enrich uses the northern calendar for trees in Porto', () => {
 });
 
 const november = new Date('2026-11-15T12:00Z');
-const reports = (latest: [string, Report][], hidden: string[] = []) => ({
+const reports = (latest: [string, Report][], warnings: [string, Warning][] = []) => ({
 	latest: new Map(latest),
-	hidden: new Set(hidden)
+	warnings: new Map(warnings)
 });
 
 test('enrich lets a fresh approved report override the calendar', () => {
@@ -50,7 +51,11 @@ test('enrich lets a fresh approved report override the calendar', () => {
 		['b', { kind: 'picked', at: '2026-11-14T09:00Z' }]
 	]);
 	const [fig, persimmon] = enrich(fc, november, r).features.map((f) => f.properties);
-	expect(fig).toMatchObject({ status: 'ripe', pickable: true, color: speciesById('fig')!.color });
+	expect(fig).toMatchObject({
+		status: 'ripe',
+		pickable: true,
+		color: speciesById('fig')!.color
+	});
 	expect(persimmon).toMatchObject({ status: 'picked', pickable: false, color: OUT_COLOR });
 });
 
@@ -59,7 +64,10 @@ test('enrich ignores reports older than 14 days', () => {
 	expect(enrich(fc, november, r)).toEqual(enrich(fc, november));
 });
 
-test('enrich leaves out trees reported as not there', () => {
-	expect(enrich(fc, november, reports([], ['a'])).features.map((f) => f.properties.id)).toEqual(['b']);
+test('enrich keeps a tree reported as gone on the map, with a warning', () => {
+	const warning: Warning = { kind: 'gone', at: '2026-01-14T09:00Z' };
+	const [fig, persimmon] = enrich(fc, november, reports([], [['b', warning]])).features.map((f) => f.properties);
+	expect(fig).not.toHaveProperty('warning');
+	expect(persimmon).toMatchObject({ status: 'in_season', pickable: true, warning: 'gone', warnedAt: warning.at });
 	expect(enrich(fc, november, null)).toEqual(enrich(fc, november));
 });

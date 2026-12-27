@@ -44,7 +44,7 @@
 	onpointerup={up}
 	onpointercancel={() => (tapX = null)}
 >
-	<Stars {value} size={34} cell={44} />
+	<Stars {value} size={28} cell={44} />
 	<input
 		type="range"
 		min="0"

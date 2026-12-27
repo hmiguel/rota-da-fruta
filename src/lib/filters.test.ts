@@ -5,11 +5,13 @@ import {
 	filtersFromQuery,
 	filtersToQuery,
 	matchesFilter,
+	readHidden,
 	readSaved,
 	searchFruits,
 	summarize,
 	toggleSpecies,
 	withFilters,
+	writeHidden,
 	writeSaved
 } from './filters.ts';
 import type { EnrichedProps } from './map/enrich.ts';
@@ -142,4 +144,39 @@ test('withFilters rewrites only the filter part of the address', () => {
 	expect(withFilters('?e2e=1&fruta=romã', f, 'pt')).toBe('?e2e=1&fruta=figo&epoca=0');
 	expect(withFilters('?fruta=figo&epoca=0', DEFAULT_FILTERS, 'pt')).toBe('');
 	expect(withFilters('', DEFAULT_FILTERS, 'pt')).toBe('');
+});
+
+test('hidden fruits are left out, unless chosen by name', () => {
+	const olive = { species: 'olive', pickable: true };
+	const f0 = { onlyPickable: true, hidden: ['olive'] };
+	expect(matchesFilter(olive, { ...f0, species: [] })).toBe(false);
+	expect(matchesFilter(olive, { ...f0, species: ['olive'] })).toBe(true);
+	expect(matchesFilter({ ...olive, species: 'orange' }, { ...f0, species: [] })).toBe(true);
+
+	const trees = [f('olive', 'in_season'), f('orange', 'in_season')];
+	const orange = { species: 'orange', count: 1 };
+	expect(summarize(trees, bounds, { ...f0, species: [] })).toEqual({ visible: 1, bySpecies: [orange] });
+	const chosen = summarize(trees, bounds, { ...f0, species: ['olive'] });
+	expect(chosen.visible).toBe(1);
+	expect(chosen.bySpecies).toContainEqual({ species: 'olive', count: 1 });
+});
+
+test('hidden fruits are remembered, and anything odd in storage is ignored', () => {
+	const kept = new Map<string, string>();
+	const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+	expect(readHidden(store)).toEqual([]);
+	writeHidden(['olive', 'carob'], store);
+	expect(readHidden(store)).toEqual(['olive', 'carob']);
+	const [key] = kept.keys();
+	for (const odd of ['{', 'null', '"olive"', '{"a":1}']) {
+		kept.set(key, odd);
+		expect(readHidden(store)).toEqual([]);
+	}
+	kept.set(key, '["olive", 3, "nope"]');
+	expect(readHidden(store)).toEqual(['olive']);
+	const blocked = () => {
+		throw new Error('blocked');
+	};
+	expect(readHidden({ getItem: blocked, setItem: blocked })).toEqual([]);
+	expect(() => writeHidden(['olive'], { getItem: blocked, setItem: blocked })).not.toThrow();
 });
