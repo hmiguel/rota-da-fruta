@@ -20,7 +20,7 @@ The tests (`npm test`) run the migrations in a small Postgres inside Node, so yo
    | Build variable `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile's site key   |
    | Build variable `NODE_VERSION`              | `22`                   |
 
-5. In the Worker's **Variables and Secrets**, add these, all as **Secret**. A deploy keeps secrets, but deletes plain variables that aren't in `wrangler.jsonc`.
+5. In the Worker's **Variables and Secrets**, add these, all as **Secret**. Anyone who can open the Worker in the dashboard can read a plain variable.
 
    | Name                       | Value                           |
    | -------------------------- | ------------------------------- |
