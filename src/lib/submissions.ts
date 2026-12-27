@@ -10,7 +10,8 @@ export type NewItem =
 	| { type: 'tree_review'; tree_id: string; species: string; rating: number; note?: string }
 	| { type: FeedbackType; note: string };
 
-export type SendResult = 'sent' | 'offline' | 'sender_limit' | 'daily_limit' | 'backlog_limit' | 'bot_check' | 'failed';
+export type SendResult =
+	'sent' | 'offline' | 'sender_limit' | 'daily_limit' | 'backlog_limit' | 'bot_check' | 'already_rated' | 'failed';
 
 /** Approved reports: the newest condition of each tree, and the trees to leave off the map. */
 export interface TreeReports {
@@ -22,9 +23,16 @@ export interface Review {
 	id: string;
 	/** 0.5 to 5, in halves. */
 	rating: number;
-	note: string | null;
+	note: string;
 	/** ISO timestamp. */
 	at: string;
+}
+
+export interface TreeRatings {
+	/** Every rating, with or without a note; null when there are none. */
+	rating: { average: number; count: number } | null;
+	/** Approved reviews with something written, newest first. */
+	reviews: Review[];
 }
 
 /** The form waits this long: more than the API's own two waits together, so we don't miss its answer. */
@@ -33,7 +41,7 @@ const TIMEOUT_MS = 20_000;
 /** False when the site is built without its bot check: then nothing can be sent or loaded. */
 export const canSend = __TURNSTILE_SITE_KEY__ !== '';
 
-const REFUSALS = ['sender_limit', 'daily_limit', 'backlog_limit', 'bot_check'] as const;
+const REFUSALS = ['sender_limit', 'daily_limit', 'backlog_limit', 'bot_check', 'already_rated'] as const;
 
 /** `token` comes from the bot check (turnstile.ts) and works once. */
 export async function sendItem(item: NewItem, token: string, lang: Lang, fetchFn = fetch): Promise<SendResult> {
@@ -66,4 +74,4 @@ export async function loadReports(fetchFn = fetch): Promise<TreeReports> {
 }
 
 export const loadReviews = (treeId: string, fetchFn = fetch) =>
-	load<Review[]>(`/api/reviews?tree_id=${encodeURIComponent(treeId)}`, fetchFn);
+	load<TreeRatings>(`/api/reviews?tree_id=${encodeURIComponent(treeId)}`, fetchFn);

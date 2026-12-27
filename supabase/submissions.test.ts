@@ -28,7 +28,7 @@ const refused = (work: Promise<unknown>, code: string, message?: string) =>
 const rows = async <T = Record<string, unknown>>(sql: string) => (await db.query<T>(sql)).rows;
 
 describe('what each type accepts', () => {
-	it('accepts every valid type, as pending and in its category', async () => {
+	it('accepts every valid type, in its category, and waits for a decision unless it is only stars', async () => {
 		for (const row of Object.values(VALID)) await add(db, row);
 		const got = await rows<{ type: string; category: string; status: string }>(
 			'select type, category, status from public.submissions'
@@ -45,7 +45,9 @@ describe('what each type accepts', () => {
 			problem: 'feedback',
 			other: 'feedback'
 		});
-		expect(new Set(got.map((r) => r.status))).toEqual(new Set(['pending']));
+		expect(got.filter((r) => r.status !== 'pending')).toEqual([
+			{ type: 'tree_review', category: 'review', status: 'approved' }
+		]);
 	});
 
 	it.each([
@@ -230,6 +232,73 @@ describe('access', () => {
 			asRole(db, 'service_role', () => track('b')),
 			DUPLICATE
 		);
+	});
+});
+
+describe('ratings', () => {
+	const stars = (rating: number, extra = {}) => add(db, { ...VALID.tree_review, rating, ...extra });
+	const average = () =>
+		asVisitor(db, () => rows('select tree_id, average::float8, count from public.tree_ratings order by tree_id'));
+
+	it('counts every rating of a tree straight away, with or without a note', async () => {
+		await stars(4);
+		await stars(4.5, { note: 'Boa' });
+		await stars(5, { note: 'Boa', status: 'tracked' });
+		await stars(1, { tree_id: 'porto:2' });
+		await add(db, VALID.ripe);
+		expect(await average()).toEqual([
+			{ tree_id: 'porto:1', average: 4.5, count: 3 },
+			{ tree_id: 'porto:2', average: 1, count: 1 }
+		]);
+	});
+
+	it('leaves out rejected and archived ones', async () => {
+		await stars(4);
+		await stars(1, { status: 'rejected' });
+		await stars(1, { status: 'archived' });
+		expect(await average()).toEqual([{ tree_id: 'porto:1', average: 4, count: 1 }]);
+	});
+
+	it('keeps the note itself private until approved', async () => {
+		await stars(4, { note: 'Por aprovar' });
+		expect(await asVisitor(db, () => rows('select note from public.submissions'))).toEqual([]);
+		await refused(
+			asVisitor(db, () => rows('select note from public.tree_ratings')),
+			'42703'
+		);
+	});
+
+	it('treats a blank note as none', async () => {
+		await stars(4, { note: ' \n ' });
+		expect(await rows('select status, note from public.submissions')).toEqual([{ status: 'approved', note: null }]);
+	});
+
+	it('gives nobody else the averages, and nobody can change them', async () => {
+		await refused(
+			asRole(db, 'authenticated', () => rows('select * from public.tree_ratings')),
+			DENIED
+		);
+		await refused(
+			asVisitor(db, () => db.query('delete from public.tree_ratings')),
+			'55000'
+		);
+	});
+
+	it('takes one a day for each tree from one sender', async () => {
+		const from = (sender: string, extra = {}) => asApi(() => stars(4, { sender, ...extra }));
+		await from('a');
+		await refused(from('a', { note: 'Outra vez' }), 'PT409', 'already_rated');
+		await from('a', { tree_id: 'porto:2' });
+		await from('b');
+		await asApi(() => add(db, { ...VALID.ripe, sender: 'a' }));
+		expect(await rows('select id from public.submissions')).toHaveLength(4);
+	});
+
+	it('takes stars, but no notes, while 200 items wait for a decision', async () => {
+		await db.exec(`insert into public.submissions (type, tree_id, species, lang, created_at)
+			select 'ripe', 'porto:1', 'fig', 'pt', now() - interval '7 days' from generate_series(1, 200)`);
+		await stars(4);
+		await refused(stars(4, { note: 'Boa' }), LIMIT, 'backlog_limit');
 	});
 });
 

@@ -1,6 +1,6 @@
 # Feedback database
 
-Feedback, reviews and tree reports sent from the site go into one Supabase table, `submissions`. Nothing is public until someone approves it. The trees themselves stay in `static/trees.json`.
+Feedback, reviews and tree reports sent from the site go into one Supabase table, `submissions`. What people write, and what they report, is public only after someone approves it. Star ratings count straight away. The trees themselves stay in `static/trees.json`.
 
 The tests (`npm test`) run the migrations in a small Postgres inside Node, so you don't need Docker or a Supabase account to work on this.
 
@@ -38,6 +38,7 @@ Open `submissions` in the table editor and change `status` from its list.
 
 - Approve or reject reports and reviews. Archive a `gone`, `wrong_species` or `not_public` report when the tree should be back on the map.
 - Feedback (`idea`, `problem`, `other`) can't be approved. Archive it once it's dealt with, or reject it.
+- Stars without a note arrive as `approved`: there's nothing to check. Stars with a note count at once, but the note stays hidden until approved. To remove a fake rating, reject it.
 - Made a mistake? Set another status.
 
 Hiding a tree affects everyone, so check which one it is first: search for the `tree_id` in `static/trees.json`. Its row ends with the address, longitude and latitude.
@@ -62,7 +63,7 @@ where status = 'rejected' and status_changed_at < now() - interval '30 days';
 
 ## Limits
 
-The database takes 10 items a day from one connection and 50 from everyone (Lisbon time), and stops when 200 are waiting for a decision. The numbers are in `submissions_limit()`. Rejected items still count for the day they were sent. If spam fills the day, delete it to make room.
+The database takes 10 items a day from one connection and 50 from everyone (Lisbon time), and stops when 200 are waiting for a decision. A connection can rate each tree once a day. The numbers are in `submissions_limit()`. Rejected items still count for the day they were sent. If spam fills the day, delete it to make room.
 
 `sender` holds a code made from the IP address, different every day. Codes from earlier days are erased when a new item is accepted.
 

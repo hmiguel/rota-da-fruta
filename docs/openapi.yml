@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     Between the site and its feedback database. Only the site itself may send items.
-    Everything sent waits for approval; only approved reports and reviews can be read.
+    What people send waits for approval, except star ratings, which count straight away.
 
     Code: `api/handler.ts`. A test in `api/handler.test.ts` checks that both agree.
 servers:
@@ -18,7 +18,8 @@ paths:
       operationId: sendItem
       summary: Send a report, a review or feedback
       description: |
-        Saves one item for approval. Needs an `Origin` header that matches the site, and a Turnstile
+        Saves one item for approval. A rating counts in the tree's average straight away; its note waits
+        for approval. Needs an `Origin` header that matches the site, and a Turnstile
         token, which works once and for 5 minutes. Unknown fields are ignored, but a field
         that belongs to another type (such as `rating` on a `ripe` report) is refused. The body can have up to 8 KB.
       requestBody:
@@ -67,6 +68,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '405':
           $ref: '#/components/responses/WrongMethod'
+        '409':
+          description: '`already_rated`: this tree already got a rating from this connection today.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '413':
           description: '`too_large`: the body is over 8 KB.'
           content:
@@ -107,7 +114,7 @@ paths:
   /api/reviews:
     get:
       operationId: getReviews
-      summary: The 20 newest approved reviews of a tree
+      summary: The average rating of a tree and its 20 newest written reviews
       parameters:
         - name: tree_id
           in: query
@@ -116,14 +123,11 @@ paths:
             $ref: '#/components/schemas/TreeId'
       responses:
         '200':
-          description: Newest first; empty when there are none. Kept for up to 5 minutes.
+          description: Kept for up to 5 minutes.
           content:
             application/json:
               schema:
-                type: array
-                maxItems: 20
-                items:
-                  $ref: '#/components/schemas/Review'
+                $ref: '#/components/schemas/TreeRatings'
         '400':
           $ref: '#/components/responses/BadItem'
         '405':
@@ -175,6 +179,7 @@ components:
             - sender_limit
             - daily_limit
             - backlog_limit
+            - already_rated
             - bad_item
             - bot_check
             - other_site
@@ -316,6 +321,29 @@ components:
           description: Trees to leave off the map.
           items:
             $ref: '#/components/schemas/TreeId'
+    TreeRatings:
+      type: object
+      required: [rating, reviews]
+      properties:
+        rating:
+          description: From every rating that wasn't rejected, with or without a note. Null when there are none.
+          type: [object, 'null']
+          required: [average, count]
+          properties:
+            average:
+              type: number
+              minimum: 0.5
+              maximum: 5
+              description: Rounded to one decimal.
+            count:
+              type: integer
+              minimum: 1
+        reviews:
+          type: array
+          description: Approved reviews with a note, newest first.
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Review'
     Review:
       type: object
       required: [id, rating, note, at]
@@ -326,7 +354,7 @@ components:
         rating:
           $ref: '#/components/schemas/Rating'
         note:
-          type: [string, 'null']
+          type: string
         at:
           type: string
           format: date-time

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { Feature, Point } from 'geojson';
 	import FruitArt from '../art/FruitArt.svelte';
-	import { speciesName, speciesNote, t } from '../i18n/index.svelte.ts';
+	import { ratingText, speciesName, speciesNote, t, tn } from '../i18n/index.svelte.ts';
 	import type { EnrichedProps } from '../map/enrich.ts';
 	import { speciesById } from '../species.ts';
 	import { onMount } from 'svelte';
 	import { topLayer } from '../state.svelte.ts';
 	import { regionOf } from '../geo.ts';
-	import { canSend } from '../submissions.ts';
+	import { canSend, loadReviews, type TreeRatings } from '../submissions.ts';
 	import MonthsBar from './MonthsBar.svelte';
 	import TreeActions from './TreeActions.svelte';
 	import TreeReviews from './TreeReviews.svelte';
@@ -27,6 +27,26 @@
 	/** Stars coloured in under the mouse. */
 	let hovered = $state(0);
 	let stars = $state<HTMLElement>()!;
+
+	const treeId = $derived(tree.properties.id);
+	/** Null while loading, or if it fails: then nothing shows. */
+	let ratings = $state<TreeRatings | null>(null);
+	$effect.pre(() => {
+		void treeId;
+		ratings = null;
+	});
+	// Again after a form closes, so a rating just sent shows.
+	$effect(() => {
+		if (!canSend || writing) return;
+		let late = false;
+		loadReviews(treeId).then(
+			(r) => {
+				if (!late) ratings = r;
+			},
+			() => {}
+		);
+		return () => (late = true);
+	});
 
 	// Move focus into the sheet so screen readers announce it, and give it back on close.
 	onMount(() => {
@@ -97,6 +117,14 @@
 					onpointerleave={() => (hovered = 0)}><Stars value={hovered} size={34} cell={44} /></span
 				>
 			</button>
+			<!-- Below the stars, so they don't move under a finger when this loads. -->
+			{#if ratings?.rating}
+				{@const { average, count } = ratings.rating}
+				<p class="average" data-testid="average">
+					<Stars value={Math.round(average * 2) / 2} size={18} />
+					<span>{t('review.average', { rating: ratingText(average) })} ({tn('review.count', count)})</span>
+				</p>
+			{/if}
 		{/if}
 		<h3>{t('sheet.months')} <span>({t('app.estimate').toLowerCase()})</span></h3>
 		<MonthsBar species={sp} {month} labels region={regionOf(tree.geometry.coordinates)} />
@@ -119,7 +147,7 @@
 	{#if canSend}
 		{#key tree.properties.id}
 			<TreeActions {tree} bind:open={writing} bind:this={actions} />
-			<div hidden={writing}><TreeReviews treeId={tree.properties.id} /></div>
+			<div hidden={writing}><TreeReviews reviews={ratings?.reviews ?? []} /></div>
 		{/key}
 	{/if}
 </div>
@@ -152,6 +180,14 @@
 		gap: 14px;
 		align-items: center;
 		padding-right: 36px;
+	}
+	.average {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 4px 0 0;
+		font-size: 0.95rem;
+		color: var(--pencil);
 	}
 	.rate {
 		display: flex;

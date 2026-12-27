@@ -42,6 +42,7 @@ describe('sendItem', () => {
 		[json({ error: 'daily_limit' }, 429), 'daily_limit'],
 		[json({ error: 'backlog_limit' }, 429), 'backlog_limit'],
 		[json({ error: 'bot_check' }, 403), 'bot_check'],
+		[json({ error: 'already_rated' }, 409), 'already_rated'],
 		[json({ error: 'other_site' }, 403), 'failed'],
 		[json({ error: 'bad_item' }, 400), 'failed'],
 		[json({ error: 'unavailable' }, 502), 'failed'],
@@ -72,8 +73,9 @@ test('loadReports gives the condition of each tree and the trees to hide', async
 
 test('loadReviews asks for one tree', async () => {
 	const review = { id: '1', rating: 4, note: null, at: '2026-11-10T09:00:00+00:00' };
-	const { calls, fetchFn } = fake(() => json([review]));
-	expect(await loadReviews('a&b=c', fetchFn)).toEqual([review]);
+	const answer = { rating: { average: 4, count: 1 }, reviews: [review] };
+	const { calls, fetchFn } = fake(() => json(answer));
+	expect(await loadReviews('a&b=c', fetchFn)).toEqual(answer);
 	expect(calls[0].url).toBe('/api/reviews?tree_id=a%26b%3Dc');
 	await expect(loadReviews('a', fake(() => json({}, 502)).fetchFn)).rejects.toThrow();
 });
