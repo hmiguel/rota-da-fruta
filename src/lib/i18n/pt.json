@@ -151,7 +151,7 @@
 	"feedback.note": "A sua mensagem",
 	"feedback.email": "Também pode escrever para {email}.",
 	"about.privacy_title": "Privacidade",
-	"about.privacy": "Quando envia um relato, uma opinião ou uma sugestão, guardamos o que escreve, a árvore em causa e a data. Não precisa de conta. As estrelas contam logo para a média da árvore. Os relatos e o que escreve numa opinião só ficam públicos depois de aprovados; as sugestões nunca. Para travar abusos, guardamos também um código feito a partir do seu endereço IP. O código muda todos os dias, e os de dias anteriores são apagados quando aceitamos um novo envio. Ao abrir um formulário, a Cloudflare verifica se é uma pessoa, usando o endereço IP e dados do navegador. O que envia fica na Supabase, na União Europeia. Para apagar algo, escreva para {email}.",
+	"about.privacy": "Quando envia um relato, uma opinião ou uma sugestão, guardamos o que escreve, a árvore em causa e a data. Não precisa de conta. As estrelas contam logo para a média da árvore. Os relatos e o que escreve numa opinião só ficam públicos depois de aprovados; as sugestões nunca. Para travar abusos, guardamos também um código feito a partir do seu endereço IP. O código muda todos os dias, e os de dias anteriores são apagados quando aceitamos um novo envio. Ao abrir um formulário, a Cloudflare verifica se é uma pessoa, usando o endereço IP e dados do navegador. O que envia fica na Supabase, na União Europeia. Para o analisarmos, copiamos os relatos, as opiniões escritas e as sugestões para o Jira, da Atlassian. Para apagar algo, escreva para {email}.",
 	"review.no_rating": "Sem nota",
 	"report.find_fruit": "Procurar fruta",
 	"report.unknown_fruit": "Não sei ou não está na lista",

@@ -40,6 +40,16 @@ describe('the Worker', () => {
 	});
 });
 
+describe('the review board', () => {
+	it('syncs on the timer, and does nothing until it is set up', async () => {
+		const asked = vi.fn();
+		vi.stubGlobal('fetch', asked);
+		await worker.scheduled({}, env());
+		expect(asked).not.toHaveBeenCalled();
+		await expect(worker.scheduled({}, { ...env(), JIRA_TOKEN: 'x' })).rejects.toThrow('missing settings');
+	});
+});
+
 describe('wrangler.jsonc', () => {
 	const text = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
 	const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, ''));
@@ -55,6 +65,10 @@ describe('wrangler.jsonc', () => {
 	it('serves the real domain, and previews never do', () => {
 		expect(config.routes).toEqual([{ pattern: 'rotadafruta.org', custom_domain: true }]);
 		expect(config.previews).not.toHaveProperty('routes');
+	});
+
+	it('runs the review board job every minute', () => {
+		expect(config.triggers).toEqual({ crons: ['* * * * *'] });
 	});
 
 	it('keeps settings made in the dashboard when it deploys', () => {

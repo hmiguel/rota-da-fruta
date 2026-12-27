@@ -121,7 +121,7 @@ async function send(request: Request, url: URL, env: Env, extras: Extras): Promi
 		signal: AbortSignal.timeout(TIMEOUT_MS)
 	});
 	if (res.ok) {
-		// So whoever sent a rating sees it count. Elsewhere in the world it can take the usual 5 minutes.
+		// So whoever sent a rating sees it count. Elsewhere in the world it can take the usual minute.
 		if (item.type === 'tree_review')
 			await extras.cache?.delete(reviewsKey(url, item.tree_id as string)).catch(() => {});
 		return new Response(null, { status: 201, headers: { 'Cache-Control': 'no-store' } });
@@ -260,11 +260,11 @@ async function reviews(tree: string, env: Env, extras: Extras) {
 	return { rating: ratings[0] ?? null, reviews: written.map(({ created_at, ...r }) => ({ ...r, at: created_at })) };
 }
 
-/** Kept by Cloudflare for 5 minutes, but not by the browser: a reload shows what's there now. */
+/** Kept by Cloudflare for a minute, but not by the browser: a reload shows what's there now. */
 async function cached(key: string, { cache, waitUntil }: Extras, make: () => Promise<unknown>): Promise<Response> {
 	const hit = await cache?.match(key);
 	if (hit) return hit;
-	const res = Response.json(await make(), { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=300' } });
+	const res = Response.json(await make(), { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60' } });
 	if (cache) waitUntil?.(cache.put(key, res.clone()));
 	return res;
 }

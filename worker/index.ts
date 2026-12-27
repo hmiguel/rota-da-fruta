@@ -1,6 +1,7 @@
 import { handle, type Env, type Extras } from '../api/handler.ts';
+import { syncBoard, type BoardEnv } from './board.ts';
 
-export interface WorkerEnv extends Env {
+export interface WorkerEnv extends Env, BoardEnv {
 	/** The static site in build/. */
 	ASSETS: { fetch(request: Request): Promise<Response> };
 }
@@ -17,5 +18,10 @@ export default {
 			cache: (caches as unknown as { default: Extras['cache'] }).default,
 			waitUntil: (work) => ctx.waitUntil(work)
 		});
+	},
+
+	/** The timer in wrangler.jsonc. An error marks the run as failed in Cloudflare. */
+	async scheduled(_event: unknown, env: WorkerEnv): Promise<void> {
+		await syncBoard(env);
 	}
 };

@@ -121,6 +121,8 @@ against the free plan's 500 MB. Deleting spam also frees that day's limit.
 
 ## Approving
 
+> **Update:** the board is Jira, and the job is built. [docs/Board.md](../../Board.md) replaces what this section says about it.
+
 Decisions will be made on a Jira-style board (platform not chosen yet). A scheduled worker will copy new
 items to the board and copy decisions back. This is two pieces of work:
 

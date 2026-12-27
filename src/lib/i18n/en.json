@@ -151,7 +151,7 @@
 	"feedback.note": "Your message",
 	"feedback.email": "You can also email {email}.",
 	"about.privacy_title": "Privacy",
-	"about.privacy": "When you send a report, a review or feedback, we store what you write, the tree it's about and the date. You don't need an account. Stars count in the tree's average straight away. Reports and what you write in a review only become public once approved; feedback never does. To prevent abuse, we also store a code made from your IP address. The code changes every day, and codes from earlier days are erased when we accept something new. When you open a form, Cloudflare checks that you're a person, using your IP address and browser details. What you send is kept by Supabase in the European Union. To have something removed, email {email}.",
+	"about.privacy": "When you send a report, a review or feedback, we store what you write, the tree it's about and the date. You don't need an account. Stars count in the tree's average straight away. Reports and what you write in a review only become public once approved; feedback never does. To prevent abuse, we also store a code made from your IP address. The code changes every day, and codes from earlier days are erased when we accept something new. When you open a form, Cloudflare checks that you're a person, using your IP address and browser details. What you send is kept by Supabase in the European Union. To review it, we copy reports, written reviews and feedback to Jira, by Atlassian. To have something removed, email {email}.",
 	"review.no_rating": "No rating yet",
 	"report.find_fruit": "Find a fruit",
 	"report.unknown_fruit": "I don't know, or it's not listed",

@@ -269,7 +269,7 @@ describe('reading', () => {
 		expect(r.res.headers.get('cache-control')).toBe('no-store');
 	});
 
-	it('keeps good answers for 5 minutes, whatever else is in the address', async () => {
+	it('keeps good answers for a minute, whatever else is in the address', async () => {
 		const stored = new Map<string, Response>();
 		const cache = {
 			match: async (key: string) => stored.get(key)?.clone(),
@@ -288,7 +288,7 @@ describe('reading', () => {
 			await Promise.all(later);
 			return res;
 		};
-		expect((await ask('/api/reports')).headers.get('cache-control')).toBe('public, max-age=0, s-maxage=300');
+		expect((await ask('/api/reports')).headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
 		await ask('/api/reports?x=1');
 		expect(w.toDb).toHaveLength(2); // the two questions of the first visit
 		await ask('/api/reviews?tree_id=a');

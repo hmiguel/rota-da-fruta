@@ -30,6 +30,7 @@ Before calling a change done, `npm test`, `npm run check` and `npm run e2e` must
 - `scripts/`: data import (`import-city.ts`, `import-lib.ts`) and asset generators (art, icons, OG images).
 - `static/trees.json`, `static/meta.json`: generated data. Do not hand-edit; regenerate with `npm run import`. Compact format is defined in `src/lib/trees-format.ts`.
 - `api/`: the site's API, between the forms and the feedback database (`handler.ts`). The contract is `docs/openapi.yml`; change both together. `worker/` connects it to Cloudflare Workers (`wrangler.jsonc`), and `functions/` to Cloudflare Pages until the domain has moved.
+- `worker/board.ts`: the timed job between the database and the review board (Jira). See `docs/Board.md`. Its errors and logs never include what people wrote or the board's address.
 - `supabase/`: the feedback database (migrations, tests, and how to review items). See `supabase/README.md`.
 - `src/lib/cities.ts`: the city registry (names, municipality box, council, licence). Map areas, pan limits, start view and place search are derived from it.
 - `src/lib/`: app logic (season, filters, nearby, state, i18n). Unit tests live beside the code as `*.test.ts`.
