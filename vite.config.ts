@@ -4,9 +4,10 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { localApi } from './api/vite-plugin.ts';
 
-/** The commit being built: Cloudflare Pages sets it, otherwise ask git. Empty when neither knows. */
+/** The commit being built: Cloudflare sets it, otherwise ask git. Empty when neither knows. */
 function commit(): string {
-	if (process.env.CF_PAGES_COMMIT_SHA) return process.env.CF_PAGES_COMMIT_SHA;
+	const known = process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA;
+	if (known) return known;
 	try {
 		return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
 			.toString()
@@ -38,6 +39,14 @@ export default defineConfig(({ mode }) => {
 			// Everything here ends up in the browser: never the other settings, which are for the API.
 			__TURNSTILE_SITE_KEY__: JSON.stringify(env.PUBLIC_TURNSTILE_SITE_KEY ?? '')
 		},
-		test: { include: ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'supabase/**/*.test.ts', 'api/**/*.test.ts'] }
+		test: {
+			include: [
+				'src/**/*.test.ts',
+				'scripts/**/*.test.ts',
+				'supabase/**/*.test.ts',
+				'api/**/*.test.ts',
+				'worker/**/*.test.ts'
+			]
+		}
 	};
 });

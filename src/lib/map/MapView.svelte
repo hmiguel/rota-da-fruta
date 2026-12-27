@@ -111,6 +111,8 @@
 				fitBoundsOptions: { maxZoom: 16 }
 			});
 			m.addControl(geolocate, 'bottom-right');
+			// MapLibre names this button only after a permission check; until then screen readers would hear nothing.
+			m.getContainer().querySelector('.maplibregl-ctrl-geolocate')?.setAttribute('aria-label', t('locate'));
 			geolocate.on('trackuserlocationstart', () => (following = true));
 			geolocate.on('trackuserlocationend', () => (following = false));
 			m.on('dragstart', stopFollowing);

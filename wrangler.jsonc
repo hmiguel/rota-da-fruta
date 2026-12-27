@@ -1,0 +1,25 @@
+// The site on Cloudflare Workers. Its settings are secrets, set in the dashboard (see supabase/README.md).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "rota-da-fruta",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./build",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "404-page",
+		// Everything else is served as a file, which is free and doesn't count towards the daily limit.
+		"run_worker_first": ["/api/*"]
+	},
+	// Previews get none of the real settings, so they can't reach the real database. Keep this empty.
+	"previews": {},
+	// Keeps our own error messages, but not a record of each visit, which would include IP addresses.
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		}
+	}
+}
