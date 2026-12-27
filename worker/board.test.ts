@@ -14,6 +14,7 @@ interface Card {
 
 let rows: Row[];
 let cards: Card[];
+let locked: boolean;
 let calls: { method: string; url: URL; headers: Headers; body: any }[];
 /** Answers instead of the fakes when it returns something. */
 let instead: (method: string, url: URL, body: any) => Response | undefined;
@@ -63,6 +64,15 @@ const fetchFn = (async (input: string, init: RequestInit = {}) => {
 	calls.push({ method, url, headers: new Headers(init.headers), body });
 	const special = instead(method, url, body);
 	if (special) return special;
+	if (url.pathname === '/rest/v1/rpc/take_board_lock') {
+		const free = !locked;
+		locked = true;
+		return Response.json(free);
+	}
+	if (url.pathname === '/rest/v1/rpc/release_board_lock') {
+		locked = false;
+		return new Response(null, { status: 204 });
+	}
 	if (url.host === 'db.test') {
 		const found = rows.filter((r) => matches(r, url.searchParams));
 		if (method === 'PATCH') {
@@ -98,6 +108,7 @@ let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
 	rows = [];
 	cards = [];
+	locked = false;
 	calls = [];
 	instead = () => undefined;
 	log?.mockRestore();
@@ -134,6 +145,29 @@ describe('settings', () => {
 			expect(sent.includes('db-secret')).toBe(c.url.host === 'db.test');
 			expect(sent.includes(btoa('me@board.test:token'))).toBe(c.url.host === 'board.test');
 		}
+	});
+});
+
+describe('one run at a time', () => {
+	it('does nothing while another run has the lock', async () => {
+		rows = [row('a')];
+		locked = true;
+		await run();
+		expect(calls.map((c) => c.url.pathname)).toEqual(['/rest/v1/rpc/take_board_lock']);
+	});
+
+	it('makes one card when two runs start together', async () => {
+		rows = [row('a')];
+		await Promise.all([run(), run()]);
+		expect(created()).toHaveLength(1);
+	});
+
+	it('frees the lock when it worked, and lets it expire when it failed', async () => {
+		await run();
+		expect(locked).toBe(false);
+		instead = (_, url) => (url.host === 'board.test' ? new Response('', { status: 401 }) : undefined);
+		await expect(run()).rejects.toThrow('Jira answered 401');
+		expect(locked).toBe(true);
 	});
 });
 
@@ -201,6 +235,7 @@ describe('new cards', () => {
 			method === 'PATCH' && url.host === 'db.test' ? new Response('', { status: 500 }) : undefined;
 		await expect(run()).rejects.toThrow('Supabase answered 500');
 		instead = () => undefined;
+		locked = false; // it expired
 		await run();
 		expect(created()).toHaveLength(1);
 		expect(rows[0]).toMatchObject({ status: 'tracked', external_ref: 'FRUTA-100' });
@@ -221,6 +256,7 @@ describe('new cards', () => {
 		await expect(run()).rejects.toThrow('Jira refused 1 item');
 		expect(rows.map((r) => r.status)).toEqual(['pending', 'tracked']);
 		rows = [row('a'), row('b')];
+		locked = false;
 		calls = [];
 		instead = (_, url) => (url.pathname === '/rest/api/3/issue' ? new Response('', { status: 429 }) : undefined);
 		await expect(run()).rejects.toThrow('Jira answered 429');

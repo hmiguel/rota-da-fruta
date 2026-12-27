@@ -19,7 +19,7 @@
 		"run_worker_first": ["/api/*"]
 	},
 	// The review board job (worker/board.ts). It does nothing until its settings are there.
-	"triggers": { "crons": ["*/15 * * * *"] },
+	"triggers": { "crons": ["* * * * *"] },
 	// Previews get none of the real settings, so they can't reach the real database. Keep this empty.
 	"previews": {},
 	// Keeps our own error messages, but not a record of each visit, which would include IP addresses.

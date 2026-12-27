@@ -408,3 +408,31 @@ describe('saved queries in the README', () => {
 		]);
 	});
 });
+
+describe('the lock of the review board job', () => {
+	const take = async () => (await db.query<{ got: boolean }>('select public.take_board_lock() as got')).rows[0].got;
+
+	it('goes to one run at a time, until it is freed or 5 minutes pass', async () => {
+		await asApi(async () => {
+			expect(await take()).toBe(true);
+			expect(await take()).toBe(false);
+			await db.query('select public.release_board_lock()');
+			expect(await take()).toBe(true);
+		});
+		const [{ left }] = await rows<{ left: number }>(
+			'select extract(epoch from locked_until - now())::int as left from public.board_lock'
+		);
+		expect(left).toBeGreaterThan(290);
+		expect(left).toBeLessThanOrEqual(300);
+		await db.exec("update public.board_lock set locked_until = now() - interval '1 second'");
+		expect(await asApi(take)).toBe(true);
+	});
+
+	it('is out of reach for visitors', async () => {
+		await asVisitor(db, async () => {
+			await refused(take(), DENIED);
+			await refused(db.query('select public.release_board_lock()'), DENIED);
+			await refused(db.query('select * from public.board_lock'), DENIED);
+		});
+	});
+});

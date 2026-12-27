@@ -67,8 +67,8 @@ describe('wrangler.jsonc', () => {
 		expect(config.previews).not.toHaveProperty('routes');
 	});
 
-	it('runs the review board job every 15 minutes', () => {
-		expect(config.triggers).toEqual({ crons: ['*/15 * * * *'] });
+	it('runs the review board job every minute', () => {
+		expect(config.triggers).toEqual({ crons: ['* * * * *'] });
 	});
 
 	it('keeps settings made in the dashboard when it deploys', () => {

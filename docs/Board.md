@@ -1,6 +1,6 @@
 # Review board
 
-How the Jira board for reviewing what people send works. The job is `worker/board.ts`. Every 15 minutes it copies decisions from the board to the database, then makes cards for new items, up to 10 at a time.
+How the Jira board for reviewing what people send works. The job is `worker/board.ts`. Every minute it copies decisions from the board to the database, then makes cards for new items, up to 10 at a time.
 
 **Once an item has a card, decide on the board.** A status changed in Supabase can be overwritten by the card's column.
 
@@ -17,7 +17,7 @@ How the Jira board for reviewing what people send works. The job is `worker/boar
    | `JIRA_EMAIL` | The email of the account that made the token   |
    | `JIRA_TOKEN` | The token                                      |
 
-The job does nothing until all three are there. If a run fails, the Worker's logs say why, without what people wrote. Items wait in the database and the next run tries again.
+The job does nothing until all three are there. If a run fails, the Worker's logs say why, without what people wrote. Items wait in the database, and it tries again within about 5 minutes.
 
 ## Columns
 

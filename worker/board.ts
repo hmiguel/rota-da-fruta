@@ -29,7 +29,8 @@ const COLUMNS: Record<string, string> = {
 /** Cloudflare's free plan allows 50 requests a run; a new card takes two. */
 const NEW_PER_RUN = 10;
 const MAX_PAGES = 5;
-const TIMEOUT_MS = 10_000;
+/** With at most 50 requests, a run always ends before its 5 minute lock does. */
+const TIMEOUT_MS = 5_000;
 
 interface Item {
 	id: string;
@@ -54,6 +55,8 @@ interface Card {
 }
 
 interface Services {
+	/** One run at a time. Taking it gives false when another run has it. */
+	lock(action: 'take' | 'release'): Promise<boolean>;
 	db<T>(params: Record<string, string>, change?: Record<string, unknown>): Promise<T[]>;
 	jira<T>(path: string, body: unknown): Promise<T>;
 }
@@ -73,11 +76,14 @@ export async function syncBoard(env: BoardEnv, { fetchFn = fetch }: { fetchFn?: 
 	if (missing.length) throw new Error(`missing settings: ${missing.join(', ')}`);
 
 	const services = connect(env, fetchFn);
+	if (!(await services.lock('take'))) return;
 	const failures: unknown[] = [];
 	// One failing must not stop the other.
 	for (const step of [() => copyDecisions(services), () => makeCards(services, env)])
 		await step().catch((e) => failures.push(e));
+	// After a failure the lock is left to expire, so a service in trouble isn't asked every minute.
 	if (failures.length) throw failures[0];
+	await services.lock('release');
 }
 
 function connect(env: BoardEnv, fetchFn: typeof fetch): Services {
@@ -92,10 +98,19 @@ function connect(env: BoardEnv, fetchFn: typeof fetch): Services {
 		if (!res?.ok) throw new ServiceError(service, res?.status ?? 0);
 		return res;
 	};
+	const supabase = `${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1`;
+	const headers = { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' };
 	return {
+		async lock(action) {
+			const res = await ask('Supabase', `${supabase}/rpc/${action}_board_lock`, {
+				method: 'POST',
+				headers,
+				body: '{}'
+			});
+			return action === 'release' || (await res.json()) === true;
+		},
 		async db<T>(params: Record<string, string>, change?: Record<string, unknown>) {
-			const url = `${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/submissions?${new URLSearchParams(params)}`;
-			const headers = { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' };
+			const url = `${supabase}/submissions?${new URLSearchParams(params)}`;
 			const res = await ask(
 				'Supabase',
 				url,
