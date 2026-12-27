@@ -48,3 +48,30 @@ export function monthShort(m: number): string {
 export function ratingText(n: number): string {
 	return t('review.rating_value', { n: n.toLocaleString(i18n.lang === 'en' ? 'en-GB' : 'pt-PT') });
 }
+
+const locale = () => (i18n.lang === 'en' ? 'en-GB' : 'pt-PT');
+const LISBON = { timeZone: 'Europe/Lisbon' } as const;
+
+/** "10 nov. 2026, 16:14", in Lisbon time. */
+export const dateTimeText = (at: string) =>
+	new Date(at).toLocaleString(locale(), {
+		...LISBON,
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+
+const lisbonDay = new Intl.DateTimeFormat('en-CA', { ...LISBON, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayNumber = (d: Date) => Date.parse(lisbonDay.format(d)) / 86_400_000;
+
+/** "hoje", "3d", "3sem", "4m", "1a": how long ago, in as little as possible. */
+export function agoText(at: string, now: Date): string {
+	const days = Math.max(0, dayNumber(now) - dayNumber(new Date(at)));
+	if (!days) return t('ago.today');
+	if (days < 7) return t('ago.days', { n: days });
+	if (days < 60) return t('ago.weeks', { n: Math.floor(days / 7) });
+	if (days < 365) return t('ago.months', { n: Math.min(11, Math.floor(days / 30.4)) });
+	return t('ago.years', { n: Math.floor(days / 365) });
+}

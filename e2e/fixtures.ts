@@ -41,17 +41,28 @@ export async function fakeApi(
 				json: {
 					rating: mine.length ? { average: Math.round((sum / mine.length) * 10) / 10, count: mine.length } : null,
 					// `waiting`: a note nobody approved yet. The API gives its stars, never the note.
-					reviews: mine
-						.filter((r) => r.note && !r.waiting)
-						.map(({ id, rating, note, created_at }) => ({ id, rating, note, at: created_at }))
+					entries: newest
+						.filter((r) => r.tree_id === url.searchParams.get('tree_id') && !r.waiting)
+						.filter((r) => r.type !== 'tree_review' || r.note)
+						.map(({ id, type, rating, note, created_at }) => ({
+							id: id ?? `${type} ${created_at}`,
+							type,
+							rating: rating ?? null,
+							note: note ?? null,
+							at: created_at
+						}))
 				}
 			});
 		}
 		const conditions = newest.filter((r) => r.type === 'ripe' || r.type === 'picked');
 		return route.fulfill({
 			json: {
-				latest: conditions.map(({ tree_id, type, created_at }) => ({ tree_id, kind: type, at: created_at })),
-				hidden: newest.filter((r) => ['gone', 'wrong_species', 'not_public'].includes(r.type)).map((r) => r.tree_id)
+				latest: conditions
+					.filter((r, i) => conditions.findIndex((o) => o.tree_id === r.tree_id) === i)
+					.map(({ tree_id, type, created_at }) => ({ tree_id, kind: type, at: created_at })),
+				warnings: newest
+					.filter((r) => !r.waiting && ['gone', 'wrong_species', 'not_public'].includes(r.type))
+					.map(({ tree_id, type, created_at }) => ({ tree_id, kind: type, at: created_at }))
 			}
 		});
 	});

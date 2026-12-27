@@ -6,7 +6,7 @@
 	import type { EnrichedProps } from '../map/enrich.ts';
 	import { formatDistance, nearest } from '../nearby.ts';
 	import { speciesById } from '../species.ts';
-	import { app } from '../state.svelte.ts';
+	import { app, shown } from '../state.svelte.ts';
 
 	const LIMIT = 40;
 	let {
@@ -28,7 +28,7 @@
 
 	const empty = $derived(!status && visible === 0);
 	const from = $derived(here ?? [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]);
-	const list = $derived(nearest(trees, bounds, app.filters, from, LIMIT));
+	const list = $derived(nearest(trees, bounds, shown(), from, LIMIT));
 
 	// The list grows from nothing: closed it has no height, so the sheet never shifts on load.
 	// Opening grows it to its natural height (`listH`); a drag grows it with the finger. Growing the

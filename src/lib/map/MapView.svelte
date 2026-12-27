@@ -175,7 +175,7 @@
 						'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.55, 15, 0.8, 18, 1.2],
 						'icon-allow-overlap': true
 					},
-					paint: { 'icon-opacity': ['case', ['get', 'pickable'], 1, 0.4] }
+					paint: { 'icon-opacity': ['case', ['all', ['get', 'pickable'], ['!', ['has', 'warning']]], 1, 0.4] }
 				});
 				m.addLayer({
 					id: 'tree-selected',

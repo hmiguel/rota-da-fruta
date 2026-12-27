@@ -114,7 +114,7 @@ paths:
   /api/reviews:
     get:
       operationId: getReviews
-      summary: The average rating of a tree and its 20 newest written reviews
+      summary: The average rating of a tree and what visitors said about it
       parameters:
         - name: tree_id
           in: query
@@ -299,7 +299,7 @@ components:
 
     Reports:
       type: object
-      required: [latest, hidden]
+      required: [latest, warnings]
       properties:
         latest:
           type: array
@@ -316,14 +316,24 @@ components:
               at:
                 type: string
                 format: date-time
-        hidden:
+        warnings:
           type: array
-          description: Trees to leave off the map.
+          description: Trees with an approved problem, one each. They stay on the map, with a warning.
           items:
-            $ref: '#/components/schemas/TreeId'
+            type: object
+            required: [tree_id, kind, at]
+            properties:
+              tree_id:
+                $ref: '#/components/schemas/TreeId'
+              kind:
+                type: string
+                enum: [gone, wrong_species, not_public]
+              at:
+                type: string
+                format: date-time
     TreeRatings:
       type: object
-      required: [rating, reviews]
+      required: [rating, entries]
       properties:
         rating:
           description: From every rating that wasn't rejected, with or without a note. Null when there are none.
@@ -338,23 +348,29 @@ components:
             count:
               type: integer
               minimum: 1
-        reviews:
+        entries:
           type: array
-          description: Approved reviews with a note, newest first.
+          description: Approved reports and reviews with a comment, newest first.
           maxItems: 20
           items:
-            $ref: '#/components/schemas/Review'
-    Review:
+            $ref: '#/components/schemas/Entry'
+    Entry:
       type: object
-      required: [id, rating, note, at]
+      required: [id, type, rating, note, at]
       properties:
         id:
           type: string
           format: uuid
-        rating:
-          $ref: '#/components/schemas/Rating'
-        note:
+        type:
           type: string
+          enum: [tree_review, ripe, picked, gone, wrong_species, not_public]
+        rating:
+          description: Null for reports.
+          oneOf:
+            - $ref: '#/components/schemas/Rating'
+            - type: 'null'
+        note:
+          type: [string, 'null']
         at:
           type: string
           format: date-time

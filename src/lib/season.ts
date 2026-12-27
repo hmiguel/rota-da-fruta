@@ -4,6 +4,12 @@ export const REPORT_TTL_DAYS = 14;
 
 const monthFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', month: 'numeric' });
 
+const lisbonYearMonth = new Intl.DateTimeFormat('en-CA', {
+	timeZone: 'Europe/Lisbon',
+	year: 'numeric',
+	month: '2-digit'
+});
+
 export function lisbonMonth(d: Date): number {
 	return Number(monthFormat.format(d));
 }
@@ -35,4 +41,16 @@ export function seasonStatus(sp: Species, now: Date, latest?: Report | null, reg
 
 export function isPickable(s: Status): boolean {
 	return s === 'ripe' || s === 'in_season';
+}
+
+/**
+ * The year a harvest ends in. Each one starts when the last ends, so what was said about a tree in an
+ * earlier harvest can be told apart. Fruit that ripens all year goes by its best months.
+ */
+export function harvestYear(sp: Species, at: Date, region: Region = 'south'): number {
+	const { ripe, peak } = seasonFor(sp, region);
+	const months = ripe.length < 12 ? ripe : peak;
+	const last = months.find((m) => !months.includes((m % 12) + 1)) ?? 12;
+	const [year, month] = lisbonYearMonth.format(at).split('-').map(Number);
+	return month <= last ? year : year + 1;
 }

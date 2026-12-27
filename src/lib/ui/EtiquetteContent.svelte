@@ -4,8 +4,10 @@
 
 <div class="etiquette" data-testid="etiquette">
 	<p class="rule">{t('sheet.etiquette')}</p>
-	<h3>{t('etiquette.law_title')}</h3>
-	<p>{t('about.rules')}</p>
+	<h3>{t('law.national_title')}</h3>
+	<p data-testid="law-national">{t('law.national')}</p>
+	<h3>{t('law.council_title')}</h3>
+	<p data-testid="law-council">{t('law.council')}</p>
 </div>
 
 <style>

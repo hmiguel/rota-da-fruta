@@ -62,6 +62,7 @@
 {#snippet reports(types: TreeReportType[])}
 	{#each types as type (type)}
 		<button
+			class="btn"
 			type="button"
 			data-testid="report-{type}"
 			onclick={() => {
@@ -116,16 +117,15 @@
 				data-testid="rate-stars"
 				bind:this={stars}
 				onpointermove={(e) => (hovered = e.pointerType === 'mouse' ? starAt(e.clientX, stars) : 0)}
-				onpointerleave={() => (hovered = 0)}><Stars value={hovered} size={34} cell={44} /></span
+				onpointerleave={() => (hovered = 0)}><Stars value={hovered} size={28} cell={44} /></span
 			>
 		</button>
-		<h3>{t('report.title')}</h3>
 		<div class="reports">
 			{@render reports(REPORTS)}
 			{#if more}{@render reports(PROBLEMS)}
 			{:else}
 				<button
-					class="more"
+					class="btn quiet"
 					type="button"
 					data-testid="report-more"
 					onclick={async () => {
@@ -140,35 +140,11 @@
 </div>
 
 <style>
-	h3 {
-		margin: 22px 0 8px;
-		font-family: var(--font-hand);
-		font-weight: 400;
-		font-size: 1.1rem;
-	}
 	.reports {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 8px;
-	}
-	.reports button {
-		min-height: 44px;
-		padding: 4px 10px;
-		border: 1.5px solid var(--pencil);
-		border-radius: 12px 14px 12px 13px;
-		background: none;
-		color: var(--ink);
-		font-family: var(--font-hand);
-		font-size: 1.05rem;
-	}
-	/* An odd one out takes the whole row. */
-	.reports button:last-child {
-		grid-column: 1 / -1;
-	}
-	.reports .more {
-		border-color: transparent;
-		text-decoration: underline;
-		text-underline-offset: 4px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 6px;
+		margin-top: 6px;
 	}
 	.rate {
 		display: flex;
@@ -176,6 +152,7 @@
 		align-items: center;
 		justify-content: space-between;
 		width: 100%;
+		/* The same as the form's, so the stars don't move when it opens. */
 		margin-top: 14px;
 		padding: 0;
 		border: 0;
@@ -189,8 +166,5 @@
 	.stars {
 		display: flex;
 		height: 44px;
-	}
-	.reports button:active {
-		background: var(--wash);
 	}
 </style>

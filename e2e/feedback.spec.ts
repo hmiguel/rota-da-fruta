@@ -35,7 +35,7 @@ async function centralOlive(page: Page): Promise<string> {
 }
 
 test.describe('approved reports', () => {
-	test('a tree reported as not there leaves the map', async ({ page }) => {
+	test('a tree reported as not there stays on the map', async ({ page }) => {
 		await page.goto('/?e2e=1&fruta=azeitona');
 		await expect(page.getByTestId('visible-count')).toHaveText(/^[1-9]\d* árvores/);
 		await page.waitForFunction(() => '__mapCenter' in window);
@@ -43,7 +43,9 @@ test.describe('approved reports', () => {
 		const id = await centralOlive(page);
 		await fakeApi(page, { rows: [{ type: 'gone', tree_id: id, created_at: YESTERDAY }] });
 		await page.reload();
-		await expect(page.getByTestId('visible-count')).toHaveText(`${before - 1} árvores nesta zona`);
+		await expect(page.getByTestId('visible-count')).toHaveText(`${before} árvores nesta zona`);
+		await page.goto(`/?arvore=${id}`);
+		await expect(page.getByTestId('warning')).toBeVisible();
 	});
 
 	for (const [name, answer] of [
@@ -207,17 +209,20 @@ test.describe('reviews', () => {
 
 	/** Taps the nth star, near its left edge: where on the star doesn't matter. */
 	const tapStar = async (page: Page, id: string, n: number) => {
+		if (id === 'rate-stars') {
+			// Scrolling there makes the card grow; people tap once it has stopped.
+			await page.getByTestId(id).scrollIntoViewIfNeeded();
+			await page.waitForTimeout(350);
+		}
 		const { width, height } = (await page.getByTestId(id).boundingBox())!;
 		await page.getByTestId(id).click({ position: { x: ((n - 0.8) / 5) * width, y: height / 2 } });
 	};
 
-	test('the top of the card leads to the stars; a tap starts a review, a second one makes it a half', async ({
-		page
-	}) => {
+	test('a tap on a star starts a review, a second one makes it a half', async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		const db = await fakeApi(page);
 		await openTree(page);
-		await page.getByTestId('to-rate').click();
+		await page.getByTestId('rate').scrollIntoViewIfNeeded();
 		await expect(page.getByTestId('rate')).toBeInViewport({ ratio: 1 });
 		await page.waitForTimeout(300); // the card is growing
 		const place = (await page.getByTestId('rate-stars').boundingBox())!;
@@ -314,7 +319,7 @@ test.describe('reviews', () => {
 		const items = page.getByTestId('reviews').getByRole('listitem');
 		await expect(items).toHaveCount(2);
 		await expect(items.first().getByRole('img', { name: '4,5 em 5' })).toBeVisible();
-		await expect(items.first()).toContainText('novembro de 2026');
+		await expect(items.first()).toContainText('5d');
 		await expect(items.last()).toContainText(html);
 		await expect(page.getByTestId('reviews').locator('img')).toHaveCount(0);
 		const sheet = page.getByTestId('tree-sheet');
@@ -329,23 +334,23 @@ test.describe('reviews', () => {
 		});
 		await openTree(page);
 		const average = page.getByTestId('average');
-		await expect(average).toHaveText('Média: 4,3 em 5 (2 notas)');
+		await expect(average).toHaveText('4,3 (2 notas)');
 		await expect(average).toBeInViewport({ ratio: 1 });
 		await expect(page.getByTestId('tree-sheet')).not.toContainText('Por aprovar');
-		await expect(page.getByTestId('reviews')).toHaveCount(0);
+		await expect(page.getByTestId('reviews')).toHaveCount(0); // stars alone only count in the average
 		await tapStar(page, 'rate-stars', 1);
 		await page.getByTestId('send-submit').click();
 		await expect(page.getByTestId('send-result')).toContainText('Obrigado');
 		db.rows.push(review(id, '3', { rating: 1 }));
 		await page.getByTestId('send-back').click();
-		await expect(average).toHaveText('Média: 3,2 em 5 (3 notas)');
+		await expect(average).toHaveText('3,2 (3 notas)');
 	});
 
 	test('one rating is not plural, and another tree does not keep it', async ({ page }) => {
 		await page.setViewportSize({ width: 1200, height: 800 });
 		await fakeApi(page, { rows: [review(await firstOlive(page), '1', { rating: 3 })] });
 		await openTree(page);
-		await expect(page.getByTestId('average')).toHaveText('Média: 3 em 5 (1 nota)');
+		await expect(page.getByTestId('average')).toHaveText('3 (1 nota)');
 		await page.getByTestId('nearby-toggle').click();
 		await page.getByTestId('nearby-row').first().click();
 		await expect(page.getByTestId('average')).toHaveCount(0);

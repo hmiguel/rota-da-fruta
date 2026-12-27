@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isPickable, lisbonMonth, seasonStatus } from './season.ts';
+import { harvestYear, isPickable, lisbonMonth, seasonStatus } from './season.ts';
 import { speciesById } from './species.ts';
 
 const olive = speciesById('olive')!;
@@ -49,4 +49,21 @@ test('the north has its own months where they differ a lot, otherwise Lisbon one
 	expect(seasonFor(loquat, 'north').ripe).toEqual([5, 6, 7]);
 	expect(seasonFor(olive, 'north')).toBe(olive);
 	expect(seasonStatus(olive, new Date('2026-11-15T12:00Z'), null, 'north')).toBe('in_season');
+});
+
+test('a harvest runs from the end of one season to the end of the next', () => {
+	const year = (sp: typeof fig, at: string) => harvestYear(sp, new Date(at));
+	// Figs: June to September.
+	expect(year(fig, '2026-07-10T12:00Z')).toBe(2026);
+	expect(year(fig, '2026-09-30T12:00Z')).toBe(2026);
+	expect(year(fig, '2026-10-02T12:00Z')).toBe(2027);
+	// Oranges: December to April, so December belongs with the next spring.
+	expect(year(orange, '2026-12-20T12:00Z')).toBe(2027);
+	expect(year(orange, '2027-04-20T12:00Z')).toBe(2027);
+	expect(year(orange, '2027-05-02T12:00Z')).toBe(2028);
+	// Lemons ripen all year: their best months, January to March, mark the season.
+	expect(year(speciesById('lemon')!, '2026-12-27T12:00Z')).toBe(2027);
+	expect(year(speciesById('lemon')!, '2026-03-20T12:00Z')).toBe(2026);
+	// Midnight in Lisbon, not UTC.
+	expect(year(fig, '2026-09-30T23:30:00Z')).toBe(2027);
 });

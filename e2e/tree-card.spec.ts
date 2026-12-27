@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeApi, test } from './fixtures.ts';
 
+const NOW = new Date('2026-11-15T12:00:00Z');
 type Packed = { species: string[]; trees: [string, number, number, string | null, number, number][] };
 async function open(page: Page, path = '/', species = 'olive') {
 	const data = (await (await page.request.get('/trees.json')).json()) as Packed;
@@ -40,18 +41,18 @@ test('a phone: scrolling the card gives it more room', async ({ page }) => {
 	await expect(page.getByTestId('panel-close')).toBeInViewport({ ratio: 1 });
 });
 
-test('the average sits at the top and leads to the stars', async ({ page }) => {
+test('the average sits at the top, only once someone rated the tree', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const db = await fakeApi(page);
 	const [id] = await open(page);
-	await expect(page.getByTestId('to-rate')).toHaveText('Dar nota');
+	await expect(page.getByTestId('no-reviews')).toBeAttached();
+	await expect(page.getByTestId('average')).toHaveCount(0);
+	const before = (await page.getByTestId('directions').boundingBox())!.y;
 	db.rows = [{ id: 'a', type: 'tree_review', tree_id: id, rating: 4.5, created_at: '2026-11-10T09:00:00Z' }];
 	await page.reload();
-	await expect(page.getByTestId('average')).toHaveText('Média: 4,5 em 5 (1 nota)');
-	expect((await page.getByTestId('to-rate').boundingBox())!.height).toBeGreaterThanOrEqual(44);
-	await page.getByTestId('to-rate').click();
-	await expect(page.getByTestId('rate')).toBeFocused();
-	await expect(page.getByTestId('rate')).toBeInViewport({ ratio: 1 });
+	await expect(page.getByTestId('average')).toHaveText('4,5 (1 nota)');
+	await expect(page.getByTestId('average')).toBeInViewport({ ratio: 1 });
+	expect((await page.getByTestId('directions').boundingBox())!.y).toBeCloseTo(before, 0);
 });
 
 test('rare reports wait behind one button', async ({ page }) => {
@@ -94,4 +95,132 @@ test('a phone: tapping a tree low on the map moves it above the card', async ({ 
 	await page.mouse.click(start.x, start.y + 310);
 	await expect(page.getByTestId('tree-sheet')).toBeVisible();
 	await expect.poll(async () => (await at())?.y ?? 999, { timeout: 10_000 }).toBeLessThan(844 / 2 - 10);
+});
+
+test('the top of the card has the name, the Latin name and a plain status', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	const db = await fakeApi(page);
+	const [id] = await open(page);
+	await expect(page.getByTestId('status')).toHaveText('Na época');
+	await expect(page.getByTestId('latin')).toHaveText('Olea');
+	const name = (await page.getByRole('heading', { name: 'Azeitona' }).boundingBox())!;
+	const latin = (await page.getByTestId('latin').boundingBox())!;
+	const status = (await page.getByTestId('status').boundingBox())!;
+	expect(latin.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+	expect(status.y).toBeGreaterThanOrEqual(latin.y + latin.height - 1);
+	const yesterday = await page.evaluate(() => new Date(Date.now() - 86_400_000).toISOString());
+	db.rows = [{ type: 'ripe', tree_id: id, created_at: yesterday }];
+	await page.reload();
+	await expect(page.getByTestId('status')).toHaveText('Madura');
+	for (const it of ['share', 'directions']) await expect(page.getByTestId(it)).toBeInViewport({ ratio: 1 });
+});
+
+test('reports and written reviews share one list, newest first, with how long ago', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await page.clock.setFixedTime(NOW);
+	const db = await fakeApi(page);
+	const [id] = await open(page);
+	await expect(page.getByTestId('no-reviews')).toBeVisible();
+	const of = { tree_id: id };
+	db.rows = [
+		{ ...of, id: '1', type: 'tree_review', rating: 4.5, note: 'Muito boas', created_at: '2026-11-08T09:05:00Z' },
+		{ ...of, id: '2', type: 'ripe', note: 'Do lado do muro', created_at: '2026-11-10T16:14:00Z' },
+		{ ...of, id: '3', type: 'picked', created_at: '2026-07-01T23:30:00Z' },
+		{ ...of, id: '4', type: 'tree_review', rating: 2, created_at: '2026-11-11T09:00:00Z' }, // stars alone: only in the average
+		{ ...of, id: '6', type: 'gone', note: 'Só resta o tronco', created_at: '2026-11-12T09:00:00Z' },
+		{
+			...of,
+			id: '5',
+			type: 'tree_review',
+			rating: 3,
+			note: 'Por aprovar',
+			waiting: true,
+			created_at: '2026-11-11T09:00:00Z'
+		}
+	];
+	await page.reload();
+	const items = page.getByTestId('reviews').getByRole('listitem');
+	await expect(items).toHaveCount(4);
+	for (const item of await items.all()) {
+		await expect(item).toContainText('Utilizador anónimo');
+		await expect(item.getByTestId('avatar')).toBeVisible();
+	}
+	await expect(items.nth(0)).toContainText('Não está aqui');
+	await expect(items.nth(0)).toContainText('Só resta o tronco');
+	await expect(items.nth(1)).toContainText('Madura');
+	await expect(items.nth(1)).toContainText('“Do lado do muro”');
+	await expect(items.nth(1)).toContainText('5d');
+	await expect(items.nth(2).getByRole('img', { name: '4,5 em 5' })).toBeVisible();
+	await expect(items.nth(2)).toContainText('“Muito boas”');
+	await expect(items.nth(3)).toContainText('Já colhida');
+	await expect(items.nth(3)).toContainText('4m');
+	await expect(items.nth(3).locator('time')).toHaveAttribute('datetime', '2026-07-01T23:30:00Z');
+	await expect(items.nth(3).locator('time')).toHaveAttribute('title', /2\/07\/2026, 00:30/); // Lisbon time
+	expect(await page.getByTestId('tree-sheet').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+for (const [type, words] of [
+	['gone', 'já não está aqui'],
+	['wrong_species', 'outro fruto'],
+	['not_public', 'terreno privado']
+])
+	test(`an approved ${type} report puts a fixed warning on the card`, async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		await page.clock.setFixedTime(NOW);
+		const db = await fakeApi(page);
+		const [id] = await open(page);
+		const report = { type, tree_id: id, created_at: '2026-11-10T16:14:00Z' };
+		db.rows = [{ ...report, waiting: true }];
+		await page.reload();
+		await expect(page.getByTestId('no-reviews')).toBeAttached();
+		await expect(page.getByTestId('warning')).toHaveCount(0);
+		db.rows = [report];
+		await page.reload();
+		const warning = page.getByTestId('warning');
+		await expect(warning).toContainText(words);
+		// Apart from the sentence, so it doesn't read as its last word.
+		await expect(warning.locator('p, span').filter({ hasText: words }).first()).not.toContainText('5d');
+		await expect(warning.locator('time')).toContainText('5d');
+		for (const it of ['share', 'directions']) await expect(page.getByTestId(it)).toBeInViewport({ ratio: 1 });
+		await expect(page.getByTestId('status')).toHaveCount(0);
+		await page.getByTestId('rate').scrollIntoViewIfNeeded();
+		await expect(warning).toBeInViewport({ ratio: 1 });
+		await expect(page.getByTestId('panel-close')).toBeInViewport({ ratio: 1 });
+	});
+
+test('earlier seasons wait behind one button', async ({ page }) => {
+	await page.clock.setFixedTime(NOW);
+	const db = await fakeApi(page);
+	const [id] = await open(page);
+	const ripe = { type: 'ripe', tree_id: id };
+	// Olives: the season ends in January.
+	db.rows = [
+		{ ...ripe, id: '1', created_at: '2026-11-10T16:14:00Z' },
+		{ ...ripe, id: '2', note: 'Do ano passado', created_at: '2025-11-10T16:14:00Z' }
+	];
+	await page.reload();
+	await expect(page.getByTestId('reviews').getByRole('listitem')).toHaveCount(1);
+	const older = page.getByText('Épocas anteriores (1)');
+	await expect(page.getByText('Do ano passado')).toBeHidden();
+	expect((await older.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	await older.click();
+	await expect(page.getByText('Do ano passado')).toBeVisible();
+	db.rows = [db.rows[1]];
+	await page.reload();
+	await expect(page.getByTestId('no-reviews')).toHaveText('Ainda sem visitas nesta época.');
+	await expect(older).toBeVisible();
+});
+
+test('directions look like the other buttons and say they open another site', async ({ page }) => {
+	await fakeApi(page);
+	await open(page);
+	const directions = page.getByTestId('directions');
+	await expect(directions).toHaveAccessibleName('Como chegar (abre o Google Maps)');
+	await expect(directions.locator('svg')).toBeVisible();
+	const look = (id: string) =>
+		page.getByTestId(id).evaluate((el) => {
+			const { backgroundColor, borderColor } = getComputedStyle(el, '::before');
+			return [backgroundColor, borderColor, getComputedStyle(el).fontWeight];
+		});
+	expect(await look('directions')).toEqual(await look('share'));
 });

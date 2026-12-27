@@ -16,6 +16,7 @@
 	import EtiquetteContent from './EtiquetteContent.svelte';
 	import FeedbackContent from './FeedbackContent.svelte';
 	import Icon, { type IconName } from './kit/Icon.svelte';
+	import ShownFruits from './ShownFruits.svelte';
 	import PanelHead from './kit/PanelHead.svelte';
 	import { trapTab } from './trap.ts';
 
@@ -236,6 +237,7 @@
 				{/each}
 			</ul>
 		</section>
+		<ShownFruits />
 	{/if}
 </div>
 

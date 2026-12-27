@@ -61,19 +61,21 @@ describe('sendItem', () => {
 	});
 });
 
-test('loadReports gives the condition of each tree and the trees to hide', async () => {
+test('loadReports gives the condition of each tree and the trees with a warning', async () => {
 	const at = '2026-11-12T09:00:00+00:00';
-	const { calls, fetchFn } = fake(() => json({ latest: [{ tree_id: 'a', kind: 'ripe', at }], hidden: ['b', 'c'] }));
-	const { latest, hidden } = await loadReports(fetchFn);
+	const { calls, fetchFn } = fake(() =>
+		json({ latest: [{ tree_id: 'a', kind: 'ripe', at }], warnings: [{ tree_id: 'b', kind: 'gone', at }] })
+	);
+	const { latest, warnings } = await loadReports(fetchFn);
 	expect(calls.map((c) => c.url)).toEqual(['/api/reports']);
 	expect([...latest]).toEqual([['a', { kind: 'ripe', at }]]);
-	expect([...hidden]).toEqual(['b', 'c']);
+	expect([...warnings]).toEqual([['b', { kind: 'gone', at }]]);
 	await expect(loadReports(fake(() => json({}, 502)).fetchFn)).rejects.toThrow();
 });
 
 test('loadReviews asks for one tree', async () => {
-	const review = { id: '1', rating: 4, note: null, at: '2026-11-10T09:00:00+00:00' };
-	const answer = { rating: { average: 4, count: 1 }, reviews: [review] };
+	const review = { id: '1', type: 'ripe', rating: null, note: null, at: '2026-11-10T09:00:00+00:00' };
+	const answer = { rating: { average: 4, count: 1 }, entries: [review] };
 	const { calls, fetchFn } = fake(() => json(answer));
 	expect(await loadReviews('a&b=c', fetchFn)).toEqual(answer);
 	expect(calls[0].url).toBe('/api/reviews?tree_id=a%26b%3Dc');

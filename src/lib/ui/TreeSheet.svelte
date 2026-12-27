@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Feature, Point } from 'geojson';
 	import FruitArt from '../art/FruitArt.svelte';
-	import { ratingText, speciesName, speciesNote, t, tn } from '../i18n/index.svelte.ts';
+	import { i18n, ratingText, speciesName, speciesNote, t, tn } from '../i18n/index.svelte.ts';
 	import type { EnrichedProps } from '../map/enrich.ts';
 	import { speciesById } from '../species.ts';
 	import { onMount } from 'svelte';
@@ -13,10 +13,16 @@
 	import TreeActions from './TreeActions.svelte';
 	import TreeReviews from './TreeReviews.svelte';
 	import IconButton from './kit/IconButton.svelte';
+	import Ago from './kit/Ago.svelte';
 	import Icon from './kit/Icon.svelte';
 	import Stars from './kit/Stars.svelte';
 
-	let { tree, month, onClose }: { tree: Feature<Point, EnrichedProps>; month: number; onClose: () => void } = $props();
+	let {
+		tree,
+		month,
+		now,
+		onClose
+	}: { tree: Feature<Point, EnrichedProps>; month: number; now: Date; onClose: () => void } = $props();
 
 	const sp = $derived(speciesById(tree.properties.species)!);
 	const [lng, lat] = $derived(tree.geometry.coordinates);
@@ -63,13 +69,6 @@
 		return () => opener?.focus?.();
 	});
 
-	function toStars() {
-		const rate = sheet.querySelector<HTMLElement>('[data-testid=rate]');
-		tall = true;
-		rate?.focus({ preventScroll: true });
-		rate?.scrollIntoView({ block: 'center' });
-	}
-
 	function onKey(e: KeyboardEvent) {
 		// A dialog on top takes Escape first.
 		if (e.key !== 'Escape' || e.defaultPrevented || topLayer()) return;
@@ -102,26 +101,37 @@
 	<span class="close"
 		><IconButton icon="close" label={t('panel.close')} data-testid="panel-close" onclick={onClose} /></span
 	>
+	{#if tree.properties.warning && tree.properties.warnedAt}
+		{@const at = tree.properties.warnedAt}
+		<p class="warning" data-testid="warning">
+			<Icon name="info" size={22} />
+			<span>{t(`warning.${tree.properties.warning}`)}</span>
+			<Ago {at} {now} />
+		</p>
+	{/if}
 	<div class="plate">
 		<FruitArt species={sp} size={104} eager />
 		<div class="who">
 			<h2 id="tree-title">{speciesName(sp)}</h2>
-			<p class="tag" class:on={tree.properties.pickable}>{t(`status.${tree.properties.status}`)}</p>
+			<p class="sci" lang="la" data-testid="latin">{sp.match[0].replace(/^./, (c) => c.toUpperCase())}</p>
+			<!-- "Ripe" next to "no longer here" would contradict itself. -->
+			{#if !tree.properties.warning}
+				<p class="tag" data-testid="status" class:on={tree.properties.pickable}>
+					{t(`status.${tree.properties.status}`)}
+				</p>
+			{/if}
 			{#if canSend}
 				<!-- Keeps its room while loading, so nothing below moves under a finger. -->
-				<div class="average">
-					{#if ratings}
-						<button type="button" data-testid="to-rate" onclick={toStars}>
-							{#if ratings.rating}
-								{@const { average, count } = ratings.rating}
-								<Icon name="star" size={18} />
-								<span data-testid="average"
-									>{t('review.average', { rating: ratingText(average) })} ({tn('review.count', count)})</span
-								>
-							{:else}{t('review.give')}{/if}
-						</button>
+				<p class="average">
+					{#if ratings?.rating}
+						{@const { average, count } = ratings.rating}
+						<Icon name="star" size={18} />
+						<span class="sr-only">{t('review.average', { rating: ratingText(average) })}</span>
+						<span data-testid="average"
+							>{average.toLocaleString(i18n.lang === 'en' ? 'en-GB' : 'pt-PT')} ({tn('review.count', count)})</span
+						>
 					{/if}
-				</div>
+				</p>
 			{/if}
 		</div>
 	</div>
@@ -132,11 +142,14 @@
 		{/if}
 		<div class="go">
 			<a
-				class="directions"
+				class="btn"
 				data-testid="directions"
 				href="https://www.google.com/maps/dir/?api=1&destination={lat},{lng}"
 				target="_blank"
-				rel="noopener">{t('sheet.directions')}</a
+				rel="noopener"
+				>{t('sheet.directions')}<Icon name="external" size={16} /><span class="sr-only"
+					>{t('sheet.directions_out')}</span
+				></a
 			>
 			<ShareTree id={treeId} title={[speciesName(sp), tree.properties.address].filter(Boolean).join(', ')} />
 		</div>
@@ -145,8 +158,8 @@
 		<MonthsBar species={sp} {month} labels region={regionOf(tree.geometry.coordinates)} />
 		<p class="note">
 			{t(`tier.${sp.tier}`)}. {speciesNote(sp)}
-			<i class="sci">{sp.match[0].replace(/^./, (c) => c.toUpperCase())}</i>
 		</p>
+		<p class="wash" data-testid="wash">{t('sheet.wash')}</p>
 		<p class="rules">
 			{t('sheet.rules')}
 			<button
@@ -158,11 +171,14 @@
 				}}>{t('sheet.rules_more')}</button
 			>
 		</p>
+		{#if canSend}<h3 class="visits">{t('review.title')}</h3>{/if}
 	{/if}
 	{#if canSend}
 		{#key tree.properties.id}
 			<TreeActions {tree} bind:open={writing} bind:reviewing bind:this={actions} />
-			<div hidden={writing}><TreeReviews reviews={ratings?.reviews ?? []} /></div>
+			{#if ratings}<div hidden={writing}>
+					<TreeReviews entries={ratings.entries} species={sp} region={regionOf(tree.geometry.coordinates)} {now} />
+				</div>{/if}
 		{/key}
 	{/if}
 </div>
@@ -213,33 +229,43 @@
 		border-radius: 50%;
 		background: var(--sheet);
 	}
+	/* Stays put while the card scrolls, beside the close button. */
+	.warning {
+		position: sticky;
+		z-index: 1;
+		top: 0;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 0 40px 12px 0;
+		padding: 8px 12px;
+		background: #f6e3b4;
+		border: 1.5px solid var(--ink);
+		border-radius: 10px 13px 11px 14px;
+		font-size: 0.9rem;
+		line-height: 1.3;
+	}
+	.warning :global(time) {
+		margin-left: auto;
+		color: var(--pencil);
+		font-size: 0.85rem;
+		white-space: nowrap;
+	}
 	.plate {
 		display: flex;
 		gap: 14px;
 		align-items: center;
 	}
 	.average {
-		min-height: 44px;
-	}
-	.average :global(path) {
-		fill: #e3ac3f;
-	}
-	.average button {
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 44px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--ink);
-		font: inherit;
+		min-height: 24px;
+		margin: 6px 0 0;
 		font-size: 0.95rem;
-		text-align: left;
-		text-decoration: underline;
-		text-decoration-color: var(--pencil);
-		text-underline-offset: 3px;
-		cursor: pointer;
+	}
+	.average :global(path) {
+		fill: #e3ac3f;
 	}
 	h2 {
 		margin: 0;
@@ -249,6 +275,8 @@
 		line-height: 1.1;
 	}
 	.sci {
+		margin: 0;
+		font-style: italic;
 		color: var(--pencil);
 	}
 	.tag {
@@ -285,14 +313,25 @@
 		color: var(--pencil);
 		font-size: 0.95rem;
 	}
+	.visits {
+		margin: 24px 0 0;
+		padding-top: 16px;
+		border-top: 1px solid var(--rule);
+		font-size: 1.3rem;
+		font-weight: 700;
+	}
 	.note {
 		margin: 14px 0 0;
 	}
 	.place {
-		margin: 8px 0 12px;
+		margin: 8px 0 6px;
+	}
+	.wash {
+		margin: 10px 0 0;
+		font-weight: 600;
 	}
 	.rules {
-		margin: 10px 0 0;
+		margin: 4px 0 0;
 		font-size: 0.95rem;
 		color: var(--pencil);
 	}
@@ -311,21 +350,9 @@
 	.go {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px 10px;
+		gap: 0 6px;
 	}
-	.directions {
-		flex: 1;
-		padding: 10px;
-		border: 1.5px solid var(--ink);
-		border-radius: 12px 14px 12px 16px;
-		background: var(--wash);
-		color: var(--ink);
-		text-align: center;
-		font-family: var(--font-hand);
-		font-size: 1.15rem;
-		font-weight: 700;
-		text-decoration: none;
-	}
+
 	@media (min-width: 768px) {
 		.grip {
 			display: none;

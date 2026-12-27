@@ -1,13 +1,21 @@
 <script lang="ts">
 	import type { Feature, FeatureCollection, Point } from 'geojson';
 	import { onMount } from 'svelte';
-	import { filtersFromQuery, matchesFilter, readSaved, summarize, withFilters, writeSaved } from '$lib/filters.ts';
+	import {
+		filtersFromQuery,
+		matchesFilter,
+		readHidden,
+		readSaved,
+		summarize,
+		withFilters,
+		writeSaved
+	} from '$lib/filters.ts';
 	import { START_BBOX, regionOfBBox, type BBox } from '$lib/geo.ts';
 	import { i18n, t } from '$lib/i18n/index.svelte.ts';
 	import { enrich, type EnrichedFC, type EnrichedProps } from '$lib/map/enrich.ts';
 	import MapView from '$lib/map/MapView.svelte';
 	import { lisbonMonth } from '$lib/season.ts';
-	import { app } from '$lib/state.svelte.ts';
+	import { app, shown } from '$lib/state.svelte.ts';
 	import { canSend, loadReports, type TreeReports } from '$lib/submissions.ts';
 	import type { TreeProps } from '$lib/types.ts';
 	import { treeFromQuery, withTree } from '$lib/tree-link.ts';
@@ -38,7 +46,7 @@
 	let ready = $state(false);
 
 	const places = $derived(raw ? buildPlaces(raw.features) : []);
-	const summary = $derived(trees ? summarize(trees.features, bounds, app.filters) : { visible: 0, bySpecies: [] });
+	const summary = $derived(trees ? summarize(trees.features, bounds, shown()) : { visible: 0, bySpecies: [] });
 	const totals = $derived.by(() => {
 		const m = new Map<string, number>();
 		for (const f of trees?.features ?? []) m.set(f.properties.species, (m.get(f.properties.species) ?? 0) + 1);
@@ -83,6 +91,7 @@
 	onMount(async () => {
 		// A link (`?fruta=figo,nespera&epoca=0`) wins over what was chosen last time.
 		app.filters = filtersFromQuery(location.search, i18n.lang) ?? readSaved(localStorage) ?? app.filters;
+		app.hidden = readHidden(localStorage);
 		linked = treeFromQuery(location.search);
 		if (linked) app.selectedTreeId = linked;
 		ready = true;
@@ -105,7 +114,7 @@
 		});
 		if (new URLSearchParams(location.search).has('e2e')) {
 			(window as unknown as { __openFirstTree: () => void }).__openFirstTree = () => {
-				const f = trees?.features.find((f) => matchesFilter(f.properties, app.filters));
+				const f = trees?.features.find((f) => matchesFilter(f.properties, shown()));
 				if (f) app.selectedTreeId = f.properties.id;
 			};
 		}
@@ -125,7 +134,7 @@
 	<h1 class="sr-only">{t('app.title')}</h1>
 	<a class="skip" href="#fruit-search">{t('nav.skip')}</a>
 	{#if trees}
-		<MapView {trees} filters={app.filters} onBounds={(b) => (bounds = b)} onLocate={(p) => (here = p)} />
+		<MapView {trees} filters={shown()} onBounds={(b) => (bounds = b)} onLocate={(p) => (here = p)} />
 	{/if}
 	<div class="top">
 		<SearchBar {now} {totals} {places} region={regionOfBBox(bounds)} />
@@ -143,7 +152,7 @@
 	/>
 	<p class="notice" class:shown={notice} role="status" data-testid="notice">{notice}</p>
 	{#if selected}
-		<TreeSheet tree={selected} {month} onClose={() => (app.selectedTreeId = null)} />
+		<TreeSheet tree={selected} {month} {now} onClose={() => (app.selectedTreeId = null)} />
 	{/if}
 	{#if app.menuOpen}
 		<Menu onClose={() => (app.menuOpen = false)} />

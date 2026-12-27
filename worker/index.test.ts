@@ -29,7 +29,7 @@ describe('the Worker', () => {
 		vi.stubGlobal('fetch', async () => new Response('[]'));
 		const c = ctx();
 		const res = await worker.fetch(new Request('https://site.test/api/reports'), env(), c);
-		expect(await res.json()).toEqual({ latest: [], hidden: [] });
+		expect(await res.json()).toEqual({ latest: [], warnings: [] });
 		await Promise.all(c.later);
 		expect(put).toHaveBeenCalledOnce();
 	});

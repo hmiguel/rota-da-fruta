@@ -21,7 +21,6 @@
 
 <div class="about" data-testid="about">
 	<p>{t('about.body')}</p>
-	<p class="made">{t('about.made')}</p>
 
 	<h3>{t('about.data_title')}</h3>
 	<p>
@@ -43,6 +42,8 @@
 		<li><a href={REPO_URL} target="_blank" rel="noopener" data-testid="repo">{t('about.code')}</a></li>
 		<li><a href={SPONSOR_URL} target="_blank" rel="noopener" data-testid="sponsor">{t('about.sponsor')}</a></li>
 	</ul>
+
+	<p class="made" lang="en">{t('about.made')}</p>
 </div>
 
 <style>
@@ -60,7 +61,7 @@
 		color: var(--pencil);
 	}
 	.made {
-		margin-top: 10px;
+		margin-top: 20px;
 		font-family: var(--font-hand);
 		font-size: 1.1rem;
 	}

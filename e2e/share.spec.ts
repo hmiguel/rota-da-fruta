@@ -53,14 +53,6 @@ test('says so when the tree is no longer on the map', async ({ page }) => {
 	await expect(page).not.toHaveURL(/arvore/);
 });
 
-test('says so when a report took the tree off the map', async ({ page }) => {
-	const [id] = await treeOf(page, 'olive');
-	await fakeApi(page, { rows: [{ type: 'gone', tree_id: id, created_at: '2026-11-10T09:00:00Z' }] });
-	await page.goto(`/?arvore=${id}`);
-	await expect(page.getByTestId('notice')).toHaveText('Esta árvore já não está no mapa.');
-	await expect(page.getByTestId('tree-sheet')).toHaveCount(0);
-});
-
 test('on a computer the button copies the link', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const [id] = await treeOf(page, 'olive');

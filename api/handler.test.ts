@@ -194,11 +194,15 @@ describe('reading', () => {
 		return { res, body: await res.json(), ...w };
 	};
 
-	it('gives the newest condition of each tree and the trees to hide', async () => {
+	it('gives the newest condition of each tree and the trees that carry a warning', async () => {
 		const at = (d: number) => `2026-11-${d}T09:00:00+00:00`;
 		const r = await read('/api/reports', (url) =>
 			url.search.includes('gone')
-				? json([{ tree_id: 'c' }, { tree_id: 'd' }, { tree_id: 'c' }])
+				? json([
+						{ tree_id: 'c', type: 'gone', created_at: at(12) },
+						{ tree_id: 'd', type: 'not_public', created_at: at(11) },
+						{ tree_id: 'c', type: 'wrong_species', created_at: at(10) }
+					])
 				: json([
 						{ tree_id: 'a', type: 'picked', created_at: at(10) },
 						{ tree_id: 'a', type: 'ripe', created_at: at(12) },
@@ -210,7 +214,10 @@ describe('reading', () => {
 				{ tree_id: 'a', kind: 'ripe', at: at(12) },
 				{ tree_id: 'b', kind: 'picked', at: at(11) }
 			],
-			hidden: ['c', 'd']
+			warnings: [
+				{ tree_id: 'c', kind: 'gone', at: at(12) },
+				{ tree_id: 'd', kind: 'not_public', at: at(11) }
+			]
 		});
 		const asked = r.toDb.map((c) => Object.fromEntries(c.url.searchParams));
 		expect(asked[0]).toMatchObject({
@@ -222,29 +229,28 @@ describe('reading', () => {
 		expect(asked[1]).toMatchObject({ type: 'in.(gone,wrong_species,not_public)', limit: '1000' });
 	});
 
-	it('gives the average of one tree and its 20 newest written reviews', async () => {
-		const row = { id: '1', rating: 4.5, note: 'Boa', created_at: '2026-11-10T09:00:00+00:00' };
+	it('gives the average of one tree and its 20 newest visits, leaving out stars without a comment', async () => {
+		const row = { id: '1', type: 'tree_review', rating: 4.5, note: 'Boa', created_at: '2026-11-10T09:00:00+00:00' };
 		const r = await read('/api/reviews?tree_id=a%26b%3Dc', (url) =>
 			json(url.pathname.endsWith('tree_ratings') ? [{ average: 4.2, count: 5 }] : [row])
 		);
 		expect(r.body).toEqual({
 			rating: { average: 4.2, count: 5 },
-			reviews: [{ id: '1', rating: 4.5, note: 'Boa', at: row.created_at }]
+			entries: [{ id: '1', type: 'tree_review', rating: 4.5, note: 'Boa', at: row.created_at }]
 		});
 		const average = r.toDb.find((c) => c.url.pathname === '/rest/v1/tree_ratings')!;
 		expect(Object.fromEntries(average.url.searchParams)).toEqual({ select: 'average,count', tree_id: 'eq.a&b=c' });
 		const written = r.toDb.find((c) => c.url.pathname === '/rest/v1/submissions')!;
 		expect(Object.fromEntries(written.url.searchParams)).toMatchObject({
-			type: 'eq.tree_review',
-			note: 'not.is.null',
 			tree_id: 'eq.a&b=c',
+			or: '(type.neq.tree_review,note.not.is.null)',
 			order: 'created_at.desc',
 			limit: '20'
 		});
 	});
 
 	it('gives no average for a tree nobody rated', async () => {
-		expect((await read('/api/reviews?tree_id=a', () => json([]))).body).toEqual({ rating: null, reviews: [] });
+		expect((await read('/api/reviews?tree_id=a', () => json([]))).body).toEqual({ rating: null, entries: [] });
 	});
 
 	it('reads with the public key, so the database only gives approved items', async () => {

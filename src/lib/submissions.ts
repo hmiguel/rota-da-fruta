@@ -14,16 +14,24 @@ export type SendResult =
 	'sent' | 'offline' | 'sender_limit' | 'daily_limit' | 'backlog_limit' | 'bot_check' | 'already_rated' | 'failed';
 
 /** Approved reports: the newest condition of each tree, and the trees to leave off the map. */
-export interface TreeReports {
-	latest: Map<string, Report>;
-	hidden: Set<string>;
+/** An approved problem with a tree. The trees are the councils' own data, so they stay on the map. */
+export interface Warning {
+	kind: 'gone' | 'wrong_species' | 'not_public';
+	/** ISO timestamp. */
+	at: string;
 }
 
-export interface Review {
+export interface TreeReports {
+	latest: Map<string, Report>;
+	warnings: Map<string, Warning>;
+}
+
+export interface Entry {
 	id: string;
-	/** 0.5 to 5, in halves. */
-	rating: number;
-	note: string;
+	type: 'tree_review' | TreeReportType;
+	/** 0.5 to 5, in halves; null for reports. */
+	rating: number | null;
+	note: string | null;
 	/** ISO timestamp. */
 	at: string;
 }
@@ -31,8 +39,8 @@ export interface Review {
 export interface TreeRatings {
 	/** Every rating, with or without a note; null when there are none. */
 	rating: { average: number; count: number } | null;
-	/** Approved reviews with something written, newest first. */
-	reviews: Review[];
+	/** Approved reports and written reviews, newest first. */
+	entries: Entry[];
 }
 
 /** The form waits this long: more than the API's own two waits together, so we don't miss its answer. */
@@ -68,9 +76,10 @@ async function load<T>(path: string, fetchFn: typeof fetch): Promise<T> {
 }
 
 export async function loadReports(fetchFn = fetch): Promise<TreeReports> {
-	type Answer = { latest: ({ tree_id: string } & Report)[]; hidden: string[] };
-	const { latest, hidden } = await load<Answer>('/api/reports', fetchFn);
-	return { latest: new Map(latest.map(({ tree_id, ...r }) => [tree_id, r])), hidden: new Set(hidden) };
+	type Of<T> = ({ tree_id: string } & T)[];
+	const { latest, warnings } = await load<{ latest: Of<Report>; warnings: Of<Warning> }>('/api/reports', fetchFn);
+	const byTree = <T>(list: Of<T>) => new Map(list.map(({ tree_id, ...r }) => [tree_id, r as T]));
+	return { latest: byTree(latest), warnings: byTree(warnings) };
 }
 
 export const loadReviews = (treeId: string, fetchFn = fetch) =>

@@ -61,6 +61,7 @@ test('tapping a chip filters, tree sheet opens', async ({ page }) => {
 	await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'false');
 	await openFirstTree(page);
 	await expect(page.getByTestId('tree-sheet')).toContainText(/Colha só o que precisa/);
+	await expect(page.getByTestId('wash')).toHaveText('Lave sempre a fruta antes de comer.');
 	await expect(page.getByTestId('tree-sheet')).toContainText('Azeitona');
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('tree-sheet')).toHaveCount(0);
@@ -193,7 +194,15 @@ test('menu fills the window; About and Etiquette are separate', async ({ page })
 	await expect(page.getByTestId('about')).not.toContainText('vareje');
 	await page.getByTestId('panel-back').click();
 	await page.getByTestId('etiquette-open').click();
-	await expect(page.getByTestId('etiquette')).toContainText('Regulamento Municipal do Arvoredo');
+	// A council's rule must not read as national law.
+	const national = page.getByTestId('law-national');
+	await expect(national).toContainText('pinheiro-manso');
+	await expect(national).not.toContainText('Lisboa');
+	const council = page.getByTestId('law-council');
+	await expect(council).toContainText('Cada câmara pode ter as suas regras');
+	await expect(council).toContainText('Em Lisboa, por exemplo');
+	await expect(council).toContainText('Regulamento Municipal do Arvoredo');
+	await expect(page.getByTestId('etiquette')).toContainText('Lave sempre a fruta antes de comer.');
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Boas maneiras');
 });
 
@@ -340,7 +349,8 @@ test('search finds places and takes the map there', async ({ page }) => {
 	await expect(place).toContainText('Cidade');
 	await place.click();
 	await expect(page.getByTestId('search-results')).toHaveCount(0);
-	await expect(count).not.toHaveText(before!);
+	// The flight there takes several seconds.
+	await expect(count).not.toHaveText(before!, { timeout: 15_000 });
 	await page.getByTestId('search').fill('arroios');
 	await expect(page.getByTestId('place-result').first()).toContainText('Freguesia · Lisboa');
 });
