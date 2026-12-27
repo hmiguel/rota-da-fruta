@@ -12,7 +12,7 @@
 	import TreeActions from './TreeActions.svelte';
 	import TreeReviews from './TreeReviews.svelte';
 	import IconButton from './kit/IconButton.svelte';
-	import Stars, { ratingAt } from './kit/Stars.svelte';
+	import Stars, { starAt } from './kit/Stars.svelte';
 
 	let { tree, month, onClose }: { tree: Feature<Point, EnrichedProps>; month: number; onClose: () => void } = $props();
 
@@ -75,7 +75,7 @@
 
 	{#if !writing}
 		{#if canSend}
-			<!-- One button: where it's tapped is the rating the review starts with. -->
+			<!-- One button: the star that's tapped is the rating the review starts with. -->
 			<button
 				class="rate"
 				type="button"
@@ -84,7 +84,7 @@
 					// Enter and screen readers click without a place: no rating yet.
 					const tapped = e.detail > 0 && stars.contains(e.target as Node);
 					hovered = 0;
-					actions?.rate(tapped ? ratingAt(e.clientX, stars) : 0);
+					actions?.rate(tapped ? starAt(e.clientX, stars) : 0);
 				}}
 			>
 				<span>{t('review.rating')}</span>
@@ -93,7 +93,7 @@
 					role="presentation"
 					data-testid="rate-stars"
 					bind:this={stars}
-					onpointermove={(e) => (hovered = e.pointerType === 'mouse' ? ratingAt(e.clientX, stars) : 0)}
+					onpointermove={(e) => (hovered = e.pointerType === 'mouse' ? starAt(e.clientX, stars) : 0)}
 					onpointerleave={() => (hovered = 0)}><Stars value={hovered} size={34} cell={44} /></span
 				>
 			</button>

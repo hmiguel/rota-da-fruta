@@ -1,8 +1,8 @@
 <script lang="ts" module>
-	/** The rating at a point across the stars: the left half of a star is a half. */
-	export function ratingAt(clientX: number, stars: Element): number {
+	/** Which star, 1 to 5, is at this point. */
+	export function starAt(clientX: number, stars: Element): number {
 		const { left, width } = stars.getBoundingClientRect();
-		return Math.min(5, Math.max(0.5, Math.ceil(((clientX - left) / width) * 10) / 2));
+		return Math.min(5, Math.max(1, Math.ceil(((clientX - left) / width) * 5)));
 	}
 </script>
 

@@ -25,7 +25,7 @@
 		noteRequired?: boolean;
 		/** One must be picked. */
 		choices?: { legend: string; options: { value: string; label: string; testid?: string }[] } | null;
-		/** Asks for a star rating, starting from `start` (0 is none); it's then needed to send. */
+		/** Asks for a star rating, with its label as the title, starting from `start` (0 is none); it's then needed to send. */
 		rating?: { label: string; start: number } | null;
 		thanks: string;
 		send: (answers: { note: string; choice: string | null; stars: number; token: string }) => Promise<SendResult>;
@@ -102,9 +102,11 @@
 		{#if title}<h3 tabindex="-1" bind:this={heading}>{title}</h3>{/if}
 		{#if rating}
 			<div class="rating">
-				<span aria-hidden="true">{rating.label}</span>
+				<h3 tabindex="-1" bind:this={heading}>{rating.label}</h3>
 				<StarInput label={rating.label} bind:value={stars} />
 			</div>
+			<!-- For fingers and mice: the keyboard goes by halves. -->
+			<p class="hint" aria-hidden="true">{t('review.hint')}</p>
 		{/if}
 		{#if choices}
 			<fieldset>
@@ -169,8 +171,24 @@
 		padding: 0;
 		margin-bottom: 6px;
 	}
+	/* Same place as the stars on the tree sheet that open this form, so a second tap hits the same star. */
 	.rating {
-		margin-bottom: 14px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+	.rating h3 {
+		margin: 0;
+		font-size: 1.1rem;
+		font-weight: 400;
+		line-height: normal;
+	}
+	.hint {
+		margin: 2px 0 14px;
+		font-size: 0.9rem;
+		color: var(--pencil);
 	}
 	.choices {
 		display: flex;

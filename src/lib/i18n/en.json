@@ -135,7 +135,7 @@
 	"send.bot_box": "Tick the box to confirm you're a person, then send again.",
 	"send.bot_check": "We couldn't confirm you're a person. Try again or email {email}.",
 	"send.failed": "That didn't send. Try again or email {email}.",
-	"review.open": "Write a review",
+	"review.hint": "Tap the same star again for a half.",
 	"review.rating": "How would you rate it?",
 	"review.rating_value": "{n} out of 5",
 	"review.note": "What is this tree like? (optional)",
