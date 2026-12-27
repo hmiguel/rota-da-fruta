@@ -14,6 +14,13 @@ export interface Env {
 	TURNSTILE_SECRET_KEY: string;
 }
 
+const SETTINGS = [
+	'SUPABASE_URL',
+	'SUPABASE_PUBLISHABLE_KEY',
+	'SUPABASE_SECRET_KEY',
+	'TURNSTILE_SECRET_KEY'
+] as const satisfies (keyof Env)[];
+
 export interface Extras {
 	fetchFn?: typeof fetch;
 	now?: Date;
@@ -54,9 +61,11 @@ class Refusal extends Error {
 	constructor(
 		readonly status: number,
 		readonly code: ErrorCode,
-		readonly headers: Record<string, string> = {}
+		readonly headers: Record<string, string> = {},
+		/** For our log only. */
+		detail: string = code
 	) {
-		super(code);
+		super(detail);
 	}
 }
 
@@ -77,8 +86,8 @@ async function route(request: Request, env: Env, extras: Extras): Promise<Respon
 	const url = new URL(request.url);
 	const only = (method: string) => {
 		if (request.method !== method) throw new Refusal(405, 'wrong_method', { Allow: method });
-		if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.SUPABASE_SECRET_KEY || !env.TURNSTILE_SECRET_KEY)
-			throw new Refusal(503, 'unavailable');
+		const missing = SETTINGS.filter((name) => !env[name]);
+		if (missing.length) throw new Refusal(503, 'unavailable', {}, `missing settings: ${missing.join(', ')}`);
 	};
 	switch (url.pathname.replace(/\/$/, '')) {
 		case '/api/submissions':

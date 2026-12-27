@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { ERRORS, ITEM_FIELDS, ITEM_TYPES, handle, type Env } from './handler.ts';
 
@@ -323,12 +323,16 @@ describe('everything else', () => {
 		]);
 	});
 
-	it('says it is unavailable when a setting is missing', async () => {
+	it('says it is unavailable when a setting is missing, and logs which', async () => {
 		const w = world();
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 		for (const name of Object.keys(env)) {
 			const res = await handle(get('/api/reports'), { ...env, [name]: '' }, { fetchFn: w.fetchFn });
 			expect(res.status, name).toBe(503);
+			expect(await res.json()).toEqual({ error: 'unavailable' });
+			expect(log).toHaveBeenLastCalledWith('api', `missing settings: ${name}`);
 		}
+		log.mockRestore();
 		expect(w.toDb).toEqual([]);
 	});
 });

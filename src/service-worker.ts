@@ -12,7 +12,8 @@ const TILE_LIMIT = 300;
 // so installing the app doesn't cost phone users megabytes of data.
 const ASSETS = [
 	...build,
-	...files.filter((f) => !f.startsWith('/og/') && !f.startsWith('/art/lg/')),
+	// Cloudflare reads _headers and doesn't serve it: asking for it would stop the app from installing.
+	...files.filter((f) => !f.startsWith('/og/') && !f.startsWith('/art/lg/') && f !== '/_headers'),
 	...prerendered.filter((p) => p === '/' || p === '/en')
 ];
 

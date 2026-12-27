@@ -10,17 +10,26 @@ The tests (`npm test`) run the migrations in a small Postgres inside Node, so yo
 2. Open the SQL editor, then paste and run the file in `migrations/` once. If there are more, run each one, oldest first.
 
 3. In Cloudflare, create a Turnstile widget (the bot check) for the site's domain, in Managed mode.
-4. In Cloudflare Pages, add these for **Production only**, then deploy again. Preview builds then can't write to the real database.
+4. In Cloudflare, create a Worker from this repository, called `rota-da-fruta` like in `wrangler.jsonc`:
 
-   | Name                        | Value                           | Type       |
-   | --------------------------- | ------------------------------- | ---------- |
-   | `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile's site key            | Text       |
-   | `TURNSTILE_SECRET_KEY`      | Turnstile's secret key          | **Secret** |
-   | `SUPABASE_URL`              | `https://<project>.supabase.co` | Text       |
-   | `SUPABASE_PUBLISHABLE_KEY`  | `sb_publishable_...`            | Text       |
-   | `SUPABASE_SECRET_KEY`       | `sb_secret_...`                 | **Secret** |
+   | Setting                                    | Value                  |
+   | ------------------------------------------ | ---------------------- |
+   | Build command                              | `npm run build`        |
+   | Deploy command                             | `npx wrangler deploy`  |
+   | Preview command                            | `npx wrangler preview` |
+   | Build variable `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile's site key   |
+   | Build variable `NODE_VERSION`              | `22`                   |
 
-5. In the Pages runtime settings, choose **Fail open**, so the site stays up if the free daily limit for functions is reached.
+5. In the Worker's **Variables and Secrets**, add these, all as **Secret**. A deploy keeps secrets, but deletes plain variables that aren't in `wrangler.jsonc`.
+
+   | Name                       | Value                           |
+   | -------------------------- | ------------------------------- |
+   | `TURNSTILE_SECRET_KEY`     | Turnstile's secret key          |
+   | `SUPABASE_URL`             | `https://<project>.supabase.co` |
+   | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...`            |
+   | `SUPABASE_SECRET_KEY`      | `sb_secret_...`                 |
+
+Previews of pull requests get none of these, so they can't reach the real database. Never add them to the `previews` settings. If the API answers 503, the Worker's logs say which setting is missing.
 
 The secret key skips every access rule. Never put it in this repository or in a `PUBLIC_` setting. The API (`api/handler.ts`) uses it only to save new items, and reads with the publishable key, so the database itself keeps unapproved items private.
 
