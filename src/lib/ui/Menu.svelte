@@ -6,23 +6,24 @@
 	import { filtersToQuery } from '../filters.ts';
 	import { i18n, t, type Lang } from '../i18n/index.svelte.ts';
 	import { calver } from '../version.ts';
-	import { REPO_URL, SITE_NAME, SPONSOR_URL, homePath } from '../site.ts';
+	import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SPONSOR_URL, homePath } from '../site.ts';
 	import { currentInstallHow, install } from '../install.svelte.ts';
 	import { app } from '../state.svelte.ts';
+	import { canSend } from '../submissions.ts';
 	import AboutContent from './AboutContent.svelte';
 	import CalendarContent from './CalendarContent.svelte';
 	import EtiquetteContent from './EtiquetteContent.svelte';
+	import FeedbackContent from './FeedbackContent.svelte';
 	import Icon, { type IconName } from './kit/Icon.svelte';
 	import PanelHead from './kit/PanelHead.svelte';
 	import { trapTab } from './trap.ts';
 
-	const FEEDBACK = 'ola@rotadafruta.org';
 	let { onClose }: { onClose: () => void } = $props();
 	let drawer: HTMLDivElement;
 	let startX: number | null = null;
 
 	const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const mail = $derived(`mailto:${FEEDBACK}?subject=${encodeURIComponent(t('menu.feedback_subject'))}`);
+	const mail = $derived(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t('menu.feedback_subject'))}`);
 
 	const LANGS: { id: Lang; name: string; html: string }[] = [
 		{ id: 'pt', name: 'Português', html: 'pt-PT' },
@@ -51,11 +52,14 @@
 
 	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
 
-	type View = 'main' | 'calendar' | 'about' | 'etiquette' | 'settings' | 'install';
+	type View = 'main' | 'calendar' | 'about' | 'etiquette' | 'settings' | 'install' | 'feedback';
 	let view = $state<View>('main');
+	let sending = $state(false);
 
 	/** Sub-views open in place; focus goes to their back button, and back to the row that opened them. */
 	async function show(v: View) {
+		// A message on its way may still fail: wait for the answer.
+		if (sending) return;
 		const previous = view;
 		view = v;
 		await tick();
@@ -63,8 +67,11 @@
 		drawer.querySelector<HTMLElement>(target)?.focus();
 	}
 
-	// Links in the menu change page without reloading it: close on the way out.
-	beforeNavigate(() => onClose());
+	// Links in the menu change page without reloading it: close on the way out. Email links count as
+	// leaving but the page stays, and closing would delete a message being written.
+	beforeNavigate((n) => {
+		if (n.type !== 'leave') onClose();
+	});
 
 	onMount(() => {
 		// The menu covers the whole window: switch off everything around it for keyboards and
@@ -82,7 +89,8 @@
 
 	function onKey(e: KeyboardEvent) {
 		if (!app.menuOpen) return;
-		if (e.key === 'Escape') return onClose();
+		// From the feedback form, Escape goes back to the list instead of closing on a half-written message.
+		if (e.key === 'Escape') return view === 'feedback' ? void show('main') : onClose();
 		trapTab(e, drawer);
 	}
 </script>
@@ -111,8 +119,8 @@
 	transition:fly={{ x: -48, opacity: 1, duration: still ? 0 : 200 }}
 	ontouchstart={(e) => (startX = e.touches[0].clientX)}
 	ontouchend={(e) => {
-		// Swipe left to close.
-		if (startX !== null && e.changedTouches[0].clientX - startX < -60) onClose();
+		// Swipe left to close, except from the feedback form.
+		if (view !== 'feedback' && startX !== null && e.changedTouches[0].clientX - startX < -60) onClose();
 		startX = null;
 	}}
 >
@@ -159,7 +167,13 @@
 					>
 				</li>
 				<li>
-					<a class="row" href={mail} data-testid="feedback">{@render inside('mail', t('menu.feedback'), 'out')}</a>
+					{#if canSend}
+						<button class="row" data-view="feedback" data-testid="feedback" onclick={() => show('feedback')}
+							>{@render inside('mail', t('menu.feedback'), 'sub')}</button
+						>
+					{:else}
+						<a class="row" href={mail} data-testid="feedback">{@render inside('mail', t('menu.feedback'), 'out')}</a>
+					{/if}
 				</li>
 				<li>
 					<button class="row" data-view="about" data-testid="about-open" onclick={() => show('about')}
@@ -186,6 +200,9 @@
 				{/if}
 			</ol>
 		</div>
+	{:else if view === 'feedback' && canSend}
+		<PanelHead id="menu-title" title={t('menu.feedback')} onBack={() => show('main')} {onClose} />
+		<FeedbackContent {mail} bind:sending />
 	{:else if view === 'about'}
 		<PanelHead id="menu-title" title={t('menu.about')} onBack={() => show('main')} {onClose} />
 		<AboutContent />

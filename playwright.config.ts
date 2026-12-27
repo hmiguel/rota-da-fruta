@@ -9,5 +9,17 @@ export default defineConfig({
 		timezoneId: 'Europe/Lisbon',
 		hasTouch: true
 	},
-	webServer: { command: 'npm run build && npm run preview', port: 4173, reuseExistingServer: !process.env.CI }
+	webServer: {
+		command: 'npm run build && npm run preview',
+		// e2e/fixtures.ts answers for the API. Empty settings, over any in .env, so tests never reach a real database.
+		env: {
+			PUBLIC_TURNSTILE_SITE_KEY: 'test',
+			SUPABASE_URL: '',
+			SUPABASE_PUBLISHABLE_KEY: '',
+			SUPABASE_SECRET_KEY: '',
+			TURNSTILE_SECRET_KEY: ''
+		},
+		port: 4173,
+		reuseExistingServer: !process.env.CI
+	}
 });

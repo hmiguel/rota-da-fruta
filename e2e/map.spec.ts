@@ -134,12 +134,11 @@ test('month rolls over when the app comes back to the foreground', async ({ page
 	await expect(page.getByTestId('result-orange')).not.toHaveClass(/out/);
 });
 
-test('menu: feedback by email, Escape closes and gives focus back', async ({ page }) => {
+test('menu: sponsor link, Escape closes and gives focus back', async ({ page }) => {
 	await page.goto('/');
 	await page.getByTestId('menu-open').click();
 	const menu = page.getByTestId('menu');
 	await expect(menu).toBeFocused();
-	await expect(menu.getByTestId('feedback')).toHaveAttribute('href', /^mailto:ola@rotadafruta\.org\?subject=/);
 	await expect(menu.getByTestId('sponsor-open')).toHaveAttribute('href', 'https://github.com/sponsors/hmiguel');
 	await expect(menu).not.toContainText('Abre o seu email');
 	// Everything behind the full-window menu is switched off while it is open.
@@ -275,7 +274,7 @@ test('menu order: map and calendar, etiquette and settings, sponsor and feedback
 	const labels = await page.getByTestId('menu').locator('.row .label').allTextContents();
 	// Rows that leave the app say so with the arrow-out icon; rows that open a screen inside have ›.
 	await expect(page.getByTestId('sponsor-open')).toContainText('abre fora da app');
-	await expect(page.getByTestId('feedback')).toContainText('abre fora da app');
+	await expect(page.getByTestId('feedback')).not.toContainText('abre fora da app');
 	await expect(page.getByTestId('settings-open')).not.toContainText('abre fora da app');
 	expect(labels).toEqual([
 		'Mapa',

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { i18n, t } from '../i18n/index.svelte.ts';
-	import { REPO_URL, SPONSOR_URL } from '../site.ts';
+	import { CONTACT_EMAIL, REPO_URL, SPONSOR_URL } from '../site.ts';
+	import { canSend } from '../submissions.ts';
 
 	let generatedAt: string | null = $state(null);
 	const dataDate = $derived(
@@ -27,6 +28,11 @@
 		{t('about.source')}
 		{#if dataDate}<br /><span class="date">{t('about.data_date', { date: dataDate })}</span>{/if}
 	</p>
+
+	{#if canSend}
+		<h3>{t('about.privacy_title')}</h3>
+		<p>{t('about.privacy', { email: CONTACT_EMAIL })}</p>
+	{/if}
 
 	<h3>{t('about.related')}</h3>
 	<p><a class="out" href="https://fallingfruit.org" target="_blank" rel="noopener">Falling Fruit</a></p>

@@ -7,15 +7,26 @@
 	import { onMount } from 'svelte';
 	import { topLayer } from '../state.svelte.ts';
 	import { regionOf } from '../geo.ts';
+	import { canSend } from '../submissions.ts';
 	import MonthsBar from './MonthsBar.svelte';
+	import TreeActions from './TreeActions.svelte';
+	import TreeReviews from './TreeReviews.svelte';
 	import IconButton from './kit/IconButton.svelte';
+	import Stars, { ratingAt } from './kit/Stars.svelte';
 
 	let { tree, month, onClose }: { tree: Feature<Point, EnrichedProps>; month: number; onClose: () => void } = $props();
 
 	const sp = $derived(speciesById(tree.properties.species)!);
 	const [lng, lat] = $derived(tree.geometry.coordinates);
+	/** Where a swipe down to close began; null when the finger is scrolling the sheet back up. */
 	let startY: number | null = null;
 	let sheet: HTMLDivElement;
+	/** A form is showing: closing the sheet by accident would lose what was written. */
+	let writing = $state(false);
+	let actions = $state<TreeActions>();
+	/** Stars coloured in under the mouse. */
+	let hovered = $state(0);
+	let stars = $state<HTMLElement>()!;
 
 	// Move focus into the sheet so screen readers announce it, and give it back on close.
 	onMount(() => {
@@ -26,7 +37,9 @@
 
 	function onKey(e: KeyboardEvent) {
 		// A dialog on top takes Escape first.
-		if (e.key === 'Escape' && !topLayer()) onClose();
+		if (e.key !== 'Escape' || e.defaultPrevented || topLayer()) return;
+		if (writing) void actions?.back();
+		else onClose();
 	}
 </script>
 
@@ -40,9 +53,9 @@
 	data-testid="tree-sheet"
 	tabindex="-1"
 	bind:this={sheet}
-	ontouchstart={(e) => (startY = e.touches[0].clientY)}
+	ontouchstart={(e) => (startY = sheet.scrollTop > 0 ? null : e.touches[0].clientY)}
 	ontouchend={(e) => {
-		if (startY !== null && e.changedTouches[0].clientY - startY > 80) onClose();
+		if (!writing && startY !== null && e.changedTouches[0].clientY - startY > 80) onClose();
 		startY = null;
 	}}
 >
@@ -60,23 +73,55 @@
 		</div>
 	</div>
 
-	<h3>{t('sheet.months')} <span>({t('app.estimate').toLowerCase()})</span></h3>
-	<MonthsBar species={sp} {month} labels region={regionOf(tree.geometry.coordinates)} />
+	{#if !writing}
+		{#if canSend}
+			<!-- One button: where it's tapped is the rating the review starts with. -->
+			<button
+				class="rate"
+				type="button"
+				data-testid="rate"
+				onclick={(e) => {
+					// Enter and screen readers click without a place: no rating yet.
+					const tapped = e.detail > 0 && stars.contains(e.target as Node);
+					hovered = 0;
+					actions?.rate(tapped ? ratingAt(e.clientX, stars) : 0);
+				}}
+			>
+				<span>{t('review.rating')}</span>
+				<span
+					class="stars"
+					role="presentation"
+					data-testid="rate-stars"
+					bind:this={stars}
+					onpointermove={(e) => (hovered = e.pointerType === 'mouse' ? ratingAt(e.clientX, stars) : 0)}
+					onpointerleave={() => (hovered = 0)}><Stars value={hovered} size={34} cell={44} /></span
+				>
+			</button>
+		{/if}
+		<h3>{t('sheet.months')} <span>({t('app.estimate').toLowerCase()})</span></h3>
+		<MonthsBar species={sp} {month} labels region={regionOf(tree.geometry.coordinates)} />
 
-	<p class="note">{speciesNote(sp)}</p>
-	{#if tree.properties.address || tree.properties.parish}
-		<p class="place">
-			{tree.properties.address ?? ''}
-			{#if tree.properties.parish}<br /><span>{t('sheet.parish')}: {tree.properties.parish}</span>{/if}
-		</p>
+		<p class="note">{speciesNote(sp)}</p>
+		{#if tree.properties.address || tree.properties.parish}
+			<p class="place">
+				{tree.properties.address ?? ''}
+				{#if tree.properties.parish}<br /><span>{t('sheet.parish')}: {tree.properties.parish}</span>{/if}
+			</p>
+		{/if}
+		<p class="etiquette">{t('sheet.etiquette')}</p>
+		<a
+			class="directions"
+			href="https://www.google.com/maps/dir/?api=1&destination={lat},{lng}"
+			target="_blank"
+			rel="noopener">{t('sheet.directions')}</a
+		>
 	{/if}
-	<p class="etiquette">{t('sheet.etiquette')}</p>
-	<a
-		class="directions"
-		href="https://www.google.com/maps/dir/?api=1&destination={lat},{lng}"
-		target="_blank"
-		rel="noopener">{t('sheet.directions')}</a
-	>
+	{#if canSend}
+		{#key tree.properties.id}
+			<TreeActions {tree} bind:open={writing} bind:this={actions} />
+			<div hidden={writing}><TreeReviews treeId={tree.properties.id} /></div>
+		{/key}
+	{/if}
 </div>
 
 <style>
@@ -107,6 +152,26 @@
 		gap: 14px;
 		align-items: center;
 		padding-right: 36px;
+	}
+	.rate {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		margin-top: 12px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		text-align: left;
+		cursor: pointer;
+		font-family: var(--font-hand);
+		font-size: 1.1rem;
+	}
+	.stars {
+		display: flex;
+		height: 44px;
 	}
 	h2 {
 		margin: 0;

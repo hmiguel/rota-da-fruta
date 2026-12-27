@@ -31,6 +31,23 @@ npm run dev -- --port 8080 --host   # also reachable from your phone on the same
 | `npm run check` | Type check |
 | `npm run import` | Refresh `static/trees.json` from the city's live data |
 
+### Feedback database (optional)
+
+Reports, reviews and feedback go through the site's own API (`api/`, described in [docs/openapi.yml](docs/openapi.yml)) to Supabase (see [supabase/README.md](supabase/README.md)). Without these settings the site works, but the forms are not shown. To turn them on, put them in a `.env` file, which git ignores:
+
+```sh
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
+# Cloudflare's public test keys: the bot check always passes. Never use them on the live site.
+PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+```
+
+`npm run dev` and `npm run preview` serve the API too.
+
+A local site with these set sends to that real database, so use a test project if you can.
+
 ## How it works
 
 - `data/species.json` is the curated list: which species count as fruit (`eat` or `prep`), their harvest months, colours and notes. Ornamental, toxic and protected species are listed under `x_excluded` so they never show.
