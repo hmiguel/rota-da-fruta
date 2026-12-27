@@ -52,7 +52,6 @@
 <div bind:this={box}>
 	{#if writing === 'tree_review'}
 		<SendForm
-			title={t('review.open')}
 			rating={{ label: t('review.rating'), start: rating }}
 			noteLabel={t('review.note')}
 			thanks={t('send.thanks_map')}

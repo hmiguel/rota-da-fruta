@@ -201,18 +201,27 @@ test.describe('reviews', () => {
 		...extra
 	});
 
-	/** Taps the stars where this rating is: the left half of a star is a half. */
-	const tapStars = async (page: Page, id: string, rating: number) => {
+	/** Taps the nth star, near its left edge: where on the star doesn't matter. */
+	const tapStar = async (page: Page, id: string, n: number) => {
 		const { width, height } = (await page.getByTestId(id).boundingBox())!;
-		await page.getByTestId(id).click({ position: { x: ((rating * 2 - 0.5) / 10) * width, y: height / 2 } });
+		await page.getByTestId(id).click({ position: { x: ((n - 0.8) / 5) * width, y: height / 2 } });
 	};
 
-	test('the stars are in view when a tree opens; a tap starts a review with that rating', async ({ page }) => {
+	test('the stars are in view when a tree opens; a tap starts a review, a second one makes it a half', async ({
+		page
+	}) => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		const db = await fakeApi(page);
 		await openTree(page);
 		await expect(page.getByTestId('rate')).toBeInViewport({ ratio: 1 });
-		await tapStars(page, 'rate-stars', 3.5);
+		const place = (await page.getByTestId('rate-stars').boundingBox())!;
+		await tapStar(page, 'rate-stars', 4);
+		await expect(page.getByTestId('rating')).toHaveValue('4');
+		// The stars stay under the finger, so the next tap lands on the same one.
+		const now = (await page.getByTestId('rating-stars').boundingBox())!;
+		expect(Math.abs(now.x - place.x)).toBeLessThanOrEqual(4);
+		expect(Math.abs(now.y - place.y)).toBeLessThanOrEqual(4);
+		await tapStar(page, 'rating-stars', 4);
 		await expect(page.getByTestId('rating')).toHaveValue('3.5');
 		await expect(page.getByTestId('rating')).toHaveAttribute('aria-valuetext', '3,5 em 5');
 		await page.getByTestId('send-note').fill('Ramos baixos');
@@ -230,26 +239,40 @@ test.describe('reviews', () => {
 		]);
 	});
 
-	test('every half star can be tapped, or reached by sliding', async ({ page }) => {
+	test('taps on a star go full, half, none; another star starts full', async ({ page }) => {
 		await openTree(page);
-		await tapStars(page, 'rate-stars', 5);
+		await tapStar(page, 'rate-stars', 5);
 		const rating = page.getByTestId('rating');
-		for (let n = 0.5; n <= 5; n += 0.5) {
-			await tapStars(page, 'rating-stars', n);
-			await expect(rating).toHaveValue(String(n));
+		for (let n = 1; n <= 5; n++) {
+			for (const value of [n, n - 0.5, 0, n]) {
+				await tapStar(page, 'rating-stars', n);
+				await expect(rating).toHaveValue(String(value));
+			}
 		}
+		await tapStar(page, 'rating-stars', 5);
+		await expect(rating).toHaveValue('4.5');
+		await tapStar(page, 'rating-stars', 2);
+		await expect(rating).toHaveValue('2');
+	});
+
+	test('sliding goes by whole stars, and is not a tap', async ({ page }) => {
+		await openTree(page);
+		await tapStar(page, 'rate-stars', 1);
+		const rating = page.getByTestId('rating');
 		const box = (await page.getByTestId('rating-stars').boundingBox())!;
 		const y = box.y + box.height / 2;
-		await page.mouse.move(box.x + 2, y);
+		const star = (n: number) => box.x + ((n - 0.5) / 5) * box.width;
+		await page.mouse.move(star(1), y);
 		await page.mouse.down();
-		await expect(rating).toHaveValue('0.5');
-		await page.mouse.move(box.x + box.width * 0.42, y);
-		await expect(rating).toHaveValue('2.5');
+		await page.mouse.move(star(3), y);
+		await expect(rating).toHaveValue('3');
 		await page.mouse.move(box.x + box.width + 40, y);
 		await expect(rating).toHaveValue('5');
+		await page.mouse.move(star(1), y);
 		await page.mouse.up();
-		await page.mouse.move(box.x + 2, y);
-		await expect(rating).toHaveValue('5');
+		await expect(rating).toHaveValue('1');
+		await page.mouse.move(star(4), y);
+		await expect(rating).toHaveValue('1');
 	});
 
 	test('with the keyboard: Enter opens it unrated, arrows go by halves, a rating is needed', async ({ page }) => {

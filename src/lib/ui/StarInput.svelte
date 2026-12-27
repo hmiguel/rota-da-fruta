@@ -1,15 +1,34 @@
 <script lang="ts">
 	import { ratingText, t } from '../i18n/index.svelte.ts';
-	import Stars, { ratingAt } from './kit/Stars.svelte';
+	import Stars, { starAt } from './kit/Stars.svelte';
 
-	/** Choose a rating by tapping or sliding over the stars, or with the arrow keys. 0 is no rating yet. */
+	/**
+	 * Choose a rating with the stars: tap one for a full star, again for a half, and again for none. Sliding
+	 * goes by whole stars, and the arrow keys by halves. 0 is no rating yet.
+	 */
 	let { value = $bindable(0), label }: { value?: number; label: string } = $props();
 	let box: HTMLDivElement;
 
-	function set(e: PointerEvent) {
-		if (e.type === 'pointerdown') box.setPointerCapture(e.pointerId);
-		else if (!box.hasPointerCapture(e.pointerId)) return;
-		value = ratingAt(e.clientX, box);
+	/** Where the finger went down, until it moves far enough to be sliding. */
+	let tapX: number | null = null;
+
+	function down(e: PointerEvent) {
+		box.setPointerCapture(e.pointerId);
+		tapX = e.clientX;
+	}
+	function move(e: PointerEvent) {
+		if (!box.hasPointerCapture(e.pointerId)) return;
+		if (tapX !== null && Math.abs(e.clientX - tapX) < 10) return;
+		tapX = null;
+		value = starAt(e.clientX, box);
+	}
+	function up() {
+		if (tapX === null) return;
+		const star = starAt(tapX, box);
+		tapX = null;
+		if (value === star) value = star - 0.5;
+		else if (value === star - 0.5) value = 0;
+		else value = star;
 	}
 </script>
 
@@ -20,8 +39,10 @@
 	role="presentation"
 	data-testid="rating-stars"
 	bind:this={box}
-	onpointerdown={set}
-	onpointermove={set}
+	onpointerdown={down}
+	onpointermove={move}
+	onpointerup={up}
+	onpointercancel={() => (tapX = null)}
 >
 	<Stars {value} size={34} cell={44} />
 	<input

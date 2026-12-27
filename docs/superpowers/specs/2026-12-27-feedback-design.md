@@ -213,7 +213,7 @@ Please don't include personal details.
 [ Send ]
 ```
 
-- A review asks for half a star to five, by tapping or sliding over the stars. The stars sit right under
+- A review asks for half a star to five, with the stars: one tap is a full star, a second a half, a third none. The stars sit right under
   the fruit's name; tapping them there starts the review with that rating.
 - "Wrong fruit" has a searchable list of the map's fruits to pick from, starting at "I don't know".
 - General feedback asks whether it's an idea, a problem or something else.

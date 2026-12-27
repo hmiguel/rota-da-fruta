@@ -135,7 +135,7 @@
 	"send.bot_box": "Marque a caixa para confirmar que é uma pessoa e envie de novo.",
 	"send.bot_check": "Não conseguimos confirmar que é uma pessoa. Tente de novo ou escreva para {email}.",
 	"send.failed": "Não foi possível enviar. Tente de novo ou escreva para {email}.",
-	"review.open": "Escrever uma opinião",
+	"review.hint": "Toque outra vez na mesma estrela para dar meia.",
 	"review.rating": "Que nota lhe dá?",
 	"review.rating_value": "{n} em 5",
 	"review.note": "Como é esta árvore? (opcional)",
